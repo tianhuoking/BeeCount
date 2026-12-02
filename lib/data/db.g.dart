@@ -2035,6 +2035,12 @@ class $TransactionsTable extends Transactions
       type: DriftSqlType.double,
       requiredDuringInsert: false,
       defaultValue: const Constant(0));
+  static const VerificationMeta _reimbursementClaimIdMeta =
+      const VerificationMeta('reimbursementClaimId');
+  @override
+  late final GeneratedColumn<int> reimbursementClaimId = GeneratedColumn<int>(
+      'reimbursement_claim_id', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -2060,7 +2066,8 @@ class $TransactionsTable extends Transactions
         nativeAmount,
         memberId,
         reimbursementStatus,
-        reimbursedAmount
+        reimbursedAmount,
+        reimbursementClaimId
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2206,6 +2213,12 @@ class $TransactionsTable extends Transactions
           reimbursedAmount.isAcceptableOrUnknown(
               data['reimbursed_amount']!, _reimbursedAmountMeta));
     }
+    if (data.containsKey('reimbursement_claim_id')) {
+      context.handle(
+          _reimbursementClaimIdMeta,
+          reimbursementClaimId.isAcceptableOrUnknown(
+              data['reimbursement_claim_id']!, _reimbursementClaimIdMeta));
+    }
     return context;
   }
 
@@ -2266,6 +2279,8 @@ class $TransactionsTable extends Transactions
           DriftSqlType.int, data['${effectivePrefix}reimbursement_status'])!,
       reimbursedAmount: attachedDatabase.typeMapping.read(
           DriftSqlType.double, data['${effectivePrefix}reimbursed_amount'])!,
+      reimbursementClaimId: attachedDatabase.typeMapping.read(
+          DriftSqlType.int, data['${effectivePrefix}reimbursement_claim_id']),
     );
   }
 
@@ -2325,6 +2340,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   /// 报销中恒为 0;到账登记后写实收。个人支出 = 原金额 - 本字段(负值截断为 0)。
   /// 不做"可报销金额"预估字段:打折只有到账时才知道,预估必然要二次修正。
   final double reimbursedAmount;
+
+  /// v40 所属报销记录 id,指向 [ReimbursementClaims].id。
+  /// **NULL 即"无记录"**:R1 手工改的已报销交易、从未登记过的交易都留 NULL,
+  /// 因此撤销与归属展示都必须先判空,不能把 0 当默认可关联值。
+  final int? reimbursementClaimId;
   const Transaction(
       {required this.id,
       required this.ledgerId,
@@ -2349,7 +2369,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       this.nativeAmount,
       this.memberId,
       required this.reimbursementStatus,
-      required this.reimbursedAmount});
+      required this.reimbursedAmount,
+      this.reimbursementClaimId});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2409,6 +2430,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     }
     map['reimbursement_status'] = Variable<int>(reimbursementStatus);
     map['reimbursed_amount'] = Variable<double>(reimbursedAmount);
+    if (!nullToAbsent || reimbursementClaimId != null) {
+      map['reimbursement_claim_id'] = Variable<int>(reimbursementClaimId);
+    }
     return map;
   }
 
@@ -2465,6 +2489,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           : Value(memberId),
       reimbursementStatus: Value(reimbursementStatus),
       reimbursedAmount: Value(reimbursedAmount),
+      reimbursementClaimId: reimbursementClaimId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reimbursementClaimId),
     );
   }
 
@@ -2502,6 +2529,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       reimbursementStatus:
           serializer.fromJson<int>(json['reimbursementStatus']),
       reimbursedAmount: serializer.fromJson<double>(json['reimbursedAmount']),
+      reimbursementClaimId:
+          serializer.fromJson<int?>(json['reimbursementClaimId']),
     );
   }
   @override
@@ -2535,6 +2564,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       'memberId': serializer.toJson<int?>(memberId),
       'reimbursementStatus': serializer.toJson<int>(reimbursementStatus),
       'reimbursedAmount': serializer.toJson<double>(reimbursedAmount),
+      'reimbursementClaimId': serializer.toJson<int?>(reimbursementClaimId),
     };
   }
 
@@ -2562,7 +2592,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           Value<double?> nativeAmount = const Value.absent(),
           Value<int?> memberId = const Value.absent(),
           int? reimbursementStatus,
-          double? reimbursedAmount}) =>
+          double? reimbursedAmount,
+          Value<int?> reimbursementClaimId = const Value.absent()}) =>
       Transaction(
         id: id ?? this.id,
         ledgerId: ledgerId ?? this.ledgerId,
@@ -2602,6 +2633,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
         memberId: memberId.present ? memberId.value : this.memberId,
         reimbursementStatus: reimbursementStatus ?? this.reimbursementStatus,
         reimbursedAmount: reimbursedAmount ?? this.reimbursedAmount,
+        reimbursementClaimId: reimbursementClaimId.present
+            ? reimbursementClaimId.value
+            : this.reimbursementClaimId,
       );
   Transaction copyWithCompanion(TransactionsCompanion data) {
     return Transaction(
@@ -2657,6 +2691,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       reimbursedAmount: data.reimbursedAmount.present
           ? data.reimbursedAmount.value
           : this.reimbursedAmount,
+      reimbursementClaimId: data.reimbursementClaimId.present
+          ? data.reimbursementClaimId.value
+          : this.reimbursementClaimId,
     );
   }
 
@@ -2686,7 +2723,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ..write('nativeAmount: $nativeAmount, ')
           ..write('memberId: $memberId, ')
           ..write('reimbursementStatus: $reimbursementStatus, ')
-          ..write('reimbursedAmount: $reimbursedAmount')
+          ..write('reimbursedAmount: $reimbursedAmount, ')
+          ..write('reimbursementClaimId: $reimbursementClaimId')
           ..write(')'))
         .toString();
   }
@@ -2716,7 +2754,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
         nativeAmount,
         memberId,
         reimbursementStatus,
-        reimbursedAmount
+        reimbursedAmount,
+        reimbursementClaimId
       ]);
   @override
   bool operator ==(Object other) =>
@@ -2745,7 +2784,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           other.nativeAmount == this.nativeAmount &&
           other.memberId == this.memberId &&
           other.reimbursementStatus == this.reimbursementStatus &&
-          other.reimbursedAmount == this.reimbursedAmount);
+          other.reimbursedAmount == this.reimbursedAmount &&
+          other.reimbursementClaimId == this.reimbursementClaimId);
 }
 
 class TransactionsCompanion extends UpdateCompanion<Transaction> {
@@ -2773,6 +2813,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
   final Value<int?> memberId;
   final Value<int> reimbursementStatus;
   final Value<double> reimbursedAmount;
+  final Value<int?> reimbursementClaimId;
   const TransactionsCompanion({
     this.id = const Value.absent(),
     this.ledgerId = const Value.absent(),
@@ -2798,6 +2839,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.memberId = const Value.absent(),
     this.reimbursementStatus = const Value.absent(),
     this.reimbursedAmount = const Value.absent(),
+    this.reimbursementClaimId = const Value.absent(),
   });
   TransactionsCompanion.insert({
     this.id = const Value.absent(),
@@ -2824,6 +2866,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.memberId = const Value.absent(),
     this.reimbursementStatus = const Value.absent(),
     this.reimbursedAmount = const Value.absent(),
+    this.reimbursementClaimId = const Value.absent(),
   })  : ledgerId = Value(ledgerId),
         type = Value(type),
         amount = Value(amount);
@@ -2852,6 +2895,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Expression<int>? memberId,
     Expression<int>? reimbursementStatus,
     Expression<double>? reimbursedAmount,
+    Expression<int>? reimbursementClaimId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2884,6 +2928,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       if (reimbursementStatus != null)
         'reimbursement_status': reimbursementStatus,
       if (reimbursedAmount != null) 'reimbursed_amount': reimbursedAmount,
+      if (reimbursementClaimId != null)
+        'reimbursement_claim_id': reimbursementClaimId,
     });
   }
 
@@ -2911,7 +2957,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       Value<double?>? nativeAmount,
       Value<int?>? memberId,
       Value<int>? reimbursementStatus,
-      Value<double>? reimbursedAmount}) {
+      Value<double>? reimbursedAmount,
+      Value<int?>? reimbursementClaimId}) {
     return TransactionsCompanion(
       id: id ?? this.id,
       ledgerId: ledgerId ?? this.ledgerId,
@@ -2940,6 +2987,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       memberId: memberId ?? this.memberId,
       reimbursementStatus: reimbursementStatus ?? this.reimbursementStatus,
       reimbursedAmount: reimbursedAmount ?? this.reimbursedAmount,
+      reimbursementClaimId: reimbursementClaimId ?? this.reimbursementClaimId,
     );
   }
 
@@ -3022,6 +3070,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     if (reimbursedAmount.present) {
       map['reimbursed_amount'] = Variable<double>(reimbursedAmount.value);
     }
+    if (reimbursementClaimId.present) {
+      map['reimbursement_claim_id'] = Variable<int>(reimbursementClaimId.value);
+    }
     return map;
   }
 
@@ -3051,7 +3102,8 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
           ..write('nativeAmount: $nativeAmount, ')
           ..write('memberId: $memberId, ')
           ..write('reimbursementStatus: $reimbursementStatus, ')
-          ..write('reimbursedAmount: $reimbursedAmount')
+          ..write('reimbursedAmount: $reimbursedAmount, ')
+          ..write('reimbursementClaimId: $reimbursementClaimId')
           ..write(')'))
         .toString();
   }
@@ -13757,6 +13809,490 @@ class ExchangeRateOverridesCompanion
   }
 }
 
+class $ReimbursementClaimsTable extends ReimbursementClaims
+    with TableInfo<$ReimbursementClaimsTable, ReimbursementClaim> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReimbursementClaimsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _ledgerIdMeta =
+      const VerificationMeta('ledgerId');
+  @override
+  late final GeneratedColumn<int> ledgerId = GeneratedColumn<int>(
+      'ledger_id', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _receivedAtMeta =
+      const VerificationMeta('receivedAt');
+  @override
+  late final GeneratedColumn<DateTime> receivedAt = GeneratedColumn<DateTime>(
+      'received_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _totalReceivedMeta =
+      const VerificationMeta('totalReceived');
+  @override
+  late final GeneratedColumn<double> totalReceived = GeneratedColumn<double>(
+      'total_received', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _accountIdMeta =
+      const VerificationMeta('accountId');
+  @override
+  late final GeneratedColumn<int> accountId = GeneratedColumn<int>(
+      'account_id', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _currencyCodeMeta =
+      const VerificationMeta('currencyCode');
+  @override
+  late final GeneratedColumn<String> currencyCode = GeneratedColumn<String>(
+      'currency_code', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+      'amount', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        ledgerId,
+        receivedAt,
+        totalReceived,
+        accountId,
+        currencyCode,
+        amount,
+        note,
+        createdAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reimbursement_claims';
+  @override
+  VerificationContext validateIntegrity(Insertable<ReimbursementClaim> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('ledger_id')) {
+      context.handle(_ledgerIdMeta,
+          ledgerId.isAcceptableOrUnknown(data['ledger_id']!, _ledgerIdMeta));
+    } else if (isInserting) {
+      context.missing(_ledgerIdMeta);
+    }
+    if (data.containsKey('received_at')) {
+      context.handle(
+          _receivedAtMeta,
+          receivedAt.isAcceptableOrUnknown(
+              data['received_at']!, _receivedAtMeta));
+    } else if (isInserting) {
+      context.missing(_receivedAtMeta);
+    }
+    if (data.containsKey('total_received')) {
+      context.handle(
+          _totalReceivedMeta,
+          totalReceived.isAcceptableOrUnknown(
+              data['total_received']!, _totalReceivedMeta));
+    } else if (isInserting) {
+      context.missing(_totalReceivedMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(_accountIdMeta,
+          accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta));
+    }
+    if (data.containsKey('currency_code')) {
+      context.handle(
+          _currencyCodeMeta,
+          currencyCode.isAcceptableOrUnknown(
+              data['currency_code']!, _currencyCodeMeta));
+    } else if (isInserting) {
+      context.missing(_currencyCodeMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(_amountMeta,
+          amount.isAcceptableOrUnknown(data['amount']!, _amountMeta));
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReimbursementClaim map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReimbursementClaim(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      ledgerId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}ledger_id'])!,
+      receivedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}received_at'])!,
+      totalReceived: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}total_received'])!,
+      accountId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}account_id']),
+      currencyCode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}currency_code'])!,
+      amount: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}amount'])!,
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+    );
+  }
+
+  @override
+  $ReimbursementClaimsTable createAlias(String alias) {
+    return $ReimbursementClaimsTable(attachedDatabase, alias);
+  }
+}
+
+class ReimbursementClaim extends DataClass
+    implements Insertable<ReimbursementClaim> {
+  final int id;
+  final int ledgerId;
+
+  /// 到账日期。用户可改,默认今天;不存"登记时间"以外的语义。
+  final DateTime receivedAt;
+
+  /// 总到账额,账本本位币口径(与 nativeAmount 同基准)。
+  /// 分摊、差额、入统计的收入金额都用这个;账户余额用 [amount]。
+  final double totalReceived;
+
+  /// 到账账户 id。UI 必选;允许 NULL 只为账户被删后记录仍可读。
+  final int? accountId;
+
+  /// 到账币种(ISO 大写),恒等于到账账户币种。
+  /// 同币种时等于账本本位币,amount == totalReceived。
+  final String currencyCode;
+
+  /// 总到账额,到账币种原币金额。账户余额按它变动。
+  final double amount;
+
+  /// 备注,用户自由填写,系统不解析 —— 撤销靠 reimbursement_claim_id,
+  /// 不依赖本字段的任何文本约定。
+  final String? note;
+
+  /// 记录创建时间。
+  final DateTime createdAt;
+  const ReimbursementClaim(
+      {required this.id,
+      required this.ledgerId,
+      required this.receivedAt,
+      required this.totalReceived,
+      this.accountId,
+      required this.currencyCode,
+      required this.amount,
+      this.note,
+      required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['ledger_id'] = Variable<int>(ledgerId);
+    map['received_at'] = Variable<DateTime>(receivedAt);
+    map['total_received'] = Variable<double>(totalReceived);
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<int>(accountId);
+    }
+    map['currency_code'] = Variable<String>(currencyCode);
+    map['amount'] = Variable<double>(amount);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  ReimbursementClaimsCompanion toCompanion(bool nullToAbsent) {
+    return ReimbursementClaimsCompanion(
+      id: Value(id),
+      ledgerId: Value(ledgerId),
+      receivedAt: Value(receivedAt),
+      totalReceived: Value(totalReceived),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      currencyCode: Value(currencyCode),
+      amount: Value(amount),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ReimbursementClaim.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReimbursementClaim(
+      id: serializer.fromJson<int>(json['id']),
+      ledgerId: serializer.fromJson<int>(json['ledgerId']),
+      receivedAt: serializer.fromJson<DateTime>(json['receivedAt']),
+      totalReceived: serializer.fromJson<double>(json['totalReceived']),
+      accountId: serializer.fromJson<int?>(json['accountId']),
+      currencyCode: serializer.fromJson<String>(json['currencyCode']),
+      amount: serializer.fromJson<double>(json['amount']),
+      note: serializer.fromJson<String?>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'ledgerId': serializer.toJson<int>(ledgerId),
+      'receivedAt': serializer.toJson<DateTime>(receivedAt),
+      'totalReceived': serializer.toJson<double>(totalReceived),
+      'accountId': serializer.toJson<int?>(accountId),
+      'currencyCode': serializer.toJson<String>(currencyCode),
+      'amount': serializer.toJson<double>(amount),
+      'note': serializer.toJson<String?>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  ReimbursementClaim copyWith(
+          {int? id,
+          int? ledgerId,
+          DateTime? receivedAt,
+          double? totalReceived,
+          Value<int?> accountId = const Value.absent(),
+          String? currencyCode,
+          double? amount,
+          Value<String?> note = const Value.absent(),
+          DateTime? createdAt}) =>
+      ReimbursementClaim(
+        id: id ?? this.id,
+        ledgerId: ledgerId ?? this.ledgerId,
+        receivedAt: receivedAt ?? this.receivedAt,
+        totalReceived: totalReceived ?? this.totalReceived,
+        accountId: accountId.present ? accountId.value : this.accountId,
+        currencyCode: currencyCode ?? this.currencyCode,
+        amount: amount ?? this.amount,
+        note: note.present ? note.value : this.note,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  ReimbursementClaim copyWithCompanion(ReimbursementClaimsCompanion data) {
+    return ReimbursementClaim(
+      id: data.id.present ? data.id.value : this.id,
+      ledgerId: data.ledgerId.present ? data.ledgerId.value : this.ledgerId,
+      receivedAt:
+          data.receivedAt.present ? data.receivedAt.value : this.receivedAt,
+      totalReceived: data.totalReceived.present
+          ? data.totalReceived.value
+          : this.totalReceived,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      currencyCode: data.currencyCode.present
+          ? data.currencyCode.value
+          : this.currencyCode,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReimbursementClaim(')
+          ..write('id: $id, ')
+          ..write('ledgerId: $ledgerId, ')
+          ..write('receivedAt: $receivedAt, ')
+          ..write('totalReceived: $totalReceived, ')
+          ..write('accountId: $accountId, ')
+          ..write('currencyCode: $currencyCode, ')
+          ..write('amount: $amount, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, ledgerId, receivedAt, totalReceived,
+      accountId, currencyCode, amount, note, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReimbursementClaim &&
+          other.id == this.id &&
+          other.ledgerId == this.ledgerId &&
+          other.receivedAt == this.receivedAt &&
+          other.totalReceived == this.totalReceived &&
+          other.accountId == this.accountId &&
+          other.currencyCode == this.currencyCode &&
+          other.amount == this.amount &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt);
+}
+
+class ReimbursementClaimsCompanion extends UpdateCompanion<ReimbursementClaim> {
+  final Value<int> id;
+  final Value<int> ledgerId;
+  final Value<DateTime> receivedAt;
+  final Value<double> totalReceived;
+  final Value<int?> accountId;
+  final Value<String> currencyCode;
+  final Value<double> amount;
+  final Value<String?> note;
+  final Value<DateTime> createdAt;
+  const ReimbursementClaimsCompanion({
+    this.id = const Value.absent(),
+    this.ledgerId = const Value.absent(),
+    this.receivedAt = const Value.absent(),
+    this.totalReceived = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.currencyCode = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  ReimbursementClaimsCompanion.insert({
+    this.id = const Value.absent(),
+    required int ledgerId,
+    required DateTime receivedAt,
+    required double totalReceived,
+    this.accountId = const Value.absent(),
+    required String currencyCode,
+    required double amount,
+    this.note = const Value.absent(),
+    required DateTime createdAt,
+  })  : ledgerId = Value(ledgerId),
+        receivedAt = Value(receivedAt),
+        totalReceived = Value(totalReceived),
+        currencyCode = Value(currencyCode),
+        amount = Value(amount),
+        createdAt = Value(createdAt);
+  static Insertable<ReimbursementClaim> custom({
+    Expression<int>? id,
+    Expression<int>? ledgerId,
+    Expression<DateTime>? receivedAt,
+    Expression<double>? totalReceived,
+    Expression<int>? accountId,
+    Expression<String>? currencyCode,
+    Expression<double>? amount,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ledgerId != null) 'ledger_id': ledgerId,
+      if (receivedAt != null) 'received_at': receivedAt,
+      if (totalReceived != null) 'total_received': totalReceived,
+      if (accountId != null) 'account_id': accountId,
+      if (currencyCode != null) 'currency_code': currencyCode,
+      if (amount != null) 'amount': amount,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  ReimbursementClaimsCompanion copyWith(
+      {Value<int>? id,
+      Value<int>? ledgerId,
+      Value<DateTime>? receivedAt,
+      Value<double>? totalReceived,
+      Value<int?>? accountId,
+      Value<String>? currencyCode,
+      Value<double>? amount,
+      Value<String?>? note,
+      Value<DateTime>? createdAt}) {
+    return ReimbursementClaimsCompanion(
+      id: id ?? this.id,
+      ledgerId: ledgerId ?? this.ledgerId,
+      receivedAt: receivedAt ?? this.receivedAt,
+      totalReceived: totalReceived ?? this.totalReceived,
+      accountId: accountId ?? this.accountId,
+      currencyCode: currencyCode ?? this.currencyCode,
+      amount: amount ?? this.amount,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (ledgerId.present) {
+      map['ledger_id'] = Variable<int>(ledgerId.value);
+    }
+    if (receivedAt.present) {
+      map['received_at'] = Variable<DateTime>(receivedAt.value);
+    }
+    if (totalReceived.present) {
+      map['total_received'] = Variable<double>(totalReceived.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<int>(accountId.value);
+    }
+    if (currencyCode.present) {
+      map['currency_code'] = Variable<String>(currencyCode.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReimbursementClaimsCompanion(')
+          ..write('id: $id, ')
+          ..write('ledgerId: $ledgerId, ')
+          ..write('receivedAt: $receivedAt, ')
+          ..write('totalReceived: $totalReceived, ')
+          ..write('accountId: $accountId, ')
+          ..write('currencyCode: $currencyCode, ')
+          ..write('amount: $amount, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$BeeDatabase extends GeneratedDatabase {
   _$BeeDatabase(QueryExecutor e) : super(e);
   $BeeDatabaseManager get managers => $BeeDatabaseManager(this);
@@ -13797,6 +14333,8 @@ abstract class _$BeeDatabase extends GeneratedDatabase {
   late final $ExchangeRatesTable exchangeRates = $ExchangeRatesTable(this);
   late final $ExchangeRateOverridesTable exchangeRateOverrides =
       $ExchangeRateOverridesTable(this);
+  late final $ReimbursementClaimsTable reimbursementClaims =
+      $ReimbursementClaimsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -13828,7 +14366,8 @@ abstract class _$BeeDatabase extends GeneratedDatabase {
         syncPullErrors,
         pendingTransactionMoves,
         exchangeRates,
-        exchangeRateOverrides
+        exchangeRateOverrides,
+        reimbursementClaims
       ];
 }
 
@@ -14704,6 +15243,7 @@ typedef $$TransactionsTableCreateCompanionBuilder = TransactionsCompanion
   Value<int?> memberId,
   Value<int> reimbursementStatus,
   Value<double> reimbursedAmount,
+  Value<int?> reimbursementClaimId,
 });
 typedef $$TransactionsTableUpdateCompanionBuilder = TransactionsCompanion
     Function({
@@ -14731,6 +15271,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder = TransactionsCompanion
   Value<int?> memberId,
   Value<int> reimbursementStatus,
   Value<double> reimbursedAmount,
+  Value<int?> reimbursementClaimId,
 });
 
 class $$TransactionsTableFilterComposer
@@ -14822,6 +15363,10 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<double> get reimbursedAmount => $composableBuilder(
       column: $table.reimbursedAmount,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get reimbursementClaimId => $composableBuilder(
+      column: $table.reimbursementClaimId,
       builder: (column) => ColumnFilters(column));
 }
 
@@ -14917,6 +15462,10 @@ class $$TransactionsTableOrderingComposer
   ColumnOrderings<double> get reimbursedAmount => $composableBuilder(
       column: $table.reimbursedAmount,
       builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get reimbursementClaimId => $composableBuilder(
+      column: $table.reimbursementClaimId,
+      builder: (column) => ColumnOrderings(column));
 }
 
 class $$TransactionsTableAnnotationComposer
@@ -14999,6 +15548,9 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumn<double> get reimbursedAmount => $composableBuilder(
       column: $table.reimbursedAmount, builder: (column) => column);
+
+  GeneratedColumn<int> get reimbursementClaimId => $composableBuilder(
+      column: $table.reimbursementClaimId, builder: (column) => column);
 }
 
 class $$TransactionsTableTableManager extends RootTableManager<
@@ -15051,6 +15603,7 @@ class $$TransactionsTableTableManager extends RootTableManager<
             Value<int?> memberId = const Value.absent(),
             Value<int> reimbursementStatus = const Value.absent(),
             Value<double> reimbursedAmount = const Value.absent(),
+            Value<int?> reimbursementClaimId = const Value.absent(),
           }) =>
               TransactionsCompanion(
             id: id,
@@ -15077,6 +15630,7 @@ class $$TransactionsTableTableManager extends RootTableManager<
             memberId: memberId,
             reimbursementStatus: reimbursementStatus,
             reimbursedAmount: reimbursedAmount,
+            reimbursementClaimId: reimbursementClaimId,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -15103,6 +15657,7 @@ class $$TransactionsTableTableManager extends RootTableManager<
             Value<int?> memberId = const Value.absent(),
             Value<int> reimbursementStatus = const Value.absent(),
             Value<double> reimbursedAmount = const Value.absent(),
+            Value<int?> reimbursementClaimId = const Value.absent(),
           }) =>
               TransactionsCompanion.insert(
             id: id,
@@ -15129,6 +15684,7 @@ class $$TransactionsTableTableManager extends RootTableManager<
             memberId: memberId,
             reimbursementStatus: reimbursementStatus,
             reimbursedAmount: reimbursedAmount,
+            reimbursementClaimId: reimbursementClaimId,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -20399,6 +20955,240 @@ typedef $$ExchangeRateOverridesTableProcessedTableManager
         ),
         ExchangeRateOverride,
         PrefetchHooks Function()>;
+typedef $$ReimbursementClaimsTableCreateCompanionBuilder
+    = ReimbursementClaimsCompanion Function({
+  Value<int> id,
+  required int ledgerId,
+  required DateTime receivedAt,
+  required double totalReceived,
+  Value<int?> accountId,
+  required String currencyCode,
+  required double amount,
+  Value<String?> note,
+  required DateTime createdAt,
+});
+typedef $$ReimbursementClaimsTableUpdateCompanionBuilder
+    = ReimbursementClaimsCompanion Function({
+  Value<int> id,
+  Value<int> ledgerId,
+  Value<DateTime> receivedAt,
+  Value<double> totalReceived,
+  Value<int?> accountId,
+  Value<String> currencyCode,
+  Value<double> amount,
+  Value<String?> note,
+  Value<DateTime> createdAt,
+});
+
+class $$ReimbursementClaimsTableFilterComposer
+    extends Composer<_$BeeDatabase, $ReimbursementClaimsTable> {
+  $$ReimbursementClaimsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get ledgerId => $composableBuilder(
+      column: $table.ledgerId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get receivedAt => $composableBuilder(
+      column: $table.receivedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get totalReceived => $composableBuilder(
+      column: $table.totalReceived, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get accountId => $composableBuilder(
+      column: $table.accountId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get currencyCode => $composableBuilder(
+      column: $table.currencyCode, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get amount => $composableBuilder(
+      column: $table.amount, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$ReimbursementClaimsTableOrderingComposer
+    extends Composer<_$BeeDatabase, $ReimbursementClaimsTable> {
+  $$ReimbursementClaimsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get ledgerId => $composableBuilder(
+      column: $table.ledgerId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get receivedAt => $composableBuilder(
+      column: $table.receivedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get totalReceived => $composableBuilder(
+      column: $table.totalReceived,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get accountId => $composableBuilder(
+      column: $table.accountId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get currencyCode => $composableBuilder(
+      column: $table.currencyCode,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+      column: $table.amount, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$ReimbursementClaimsTableAnnotationComposer
+    extends Composer<_$BeeDatabase, $ReimbursementClaimsTable> {
+  $$ReimbursementClaimsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get ledgerId =>
+      $composableBuilder(column: $table.ledgerId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get receivedAt => $composableBuilder(
+      column: $table.receivedAt, builder: (column) => column);
+
+  GeneratedColumn<double> get totalReceived => $composableBuilder(
+      column: $table.totalReceived, builder: (column) => column);
+
+  GeneratedColumn<int> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get currencyCode => $composableBuilder(
+      column: $table.currencyCode, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$ReimbursementClaimsTableTableManager extends RootTableManager<
+    _$BeeDatabase,
+    $ReimbursementClaimsTable,
+    ReimbursementClaim,
+    $$ReimbursementClaimsTableFilterComposer,
+    $$ReimbursementClaimsTableOrderingComposer,
+    $$ReimbursementClaimsTableAnnotationComposer,
+    $$ReimbursementClaimsTableCreateCompanionBuilder,
+    $$ReimbursementClaimsTableUpdateCompanionBuilder,
+    (
+      ReimbursementClaim,
+      BaseReferences<_$BeeDatabase, $ReimbursementClaimsTable,
+          ReimbursementClaim>
+    ),
+    ReimbursementClaim,
+    PrefetchHooks Function()> {
+  $$ReimbursementClaimsTableTableManager(
+      _$BeeDatabase db, $ReimbursementClaimsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReimbursementClaimsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReimbursementClaimsTableOrderingComposer(
+                  $db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReimbursementClaimsTableAnnotationComposer(
+                  $db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<int> ledgerId = const Value.absent(),
+            Value<DateTime> receivedAt = const Value.absent(),
+            Value<double> totalReceived = const Value.absent(),
+            Value<int?> accountId = const Value.absent(),
+            Value<String> currencyCode = const Value.absent(),
+            Value<double> amount = const Value.absent(),
+            Value<String?> note = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+          }) =>
+              ReimbursementClaimsCompanion(
+            id: id,
+            ledgerId: ledgerId,
+            receivedAt: receivedAt,
+            totalReceived: totalReceived,
+            accountId: accountId,
+            currencyCode: currencyCode,
+            amount: amount,
+            note: note,
+            createdAt: createdAt,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required int ledgerId,
+            required DateTime receivedAt,
+            required double totalReceived,
+            Value<int?> accountId = const Value.absent(),
+            required String currencyCode,
+            required double amount,
+            Value<String?> note = const Value.absent(),
+            required DateTime createdAt,
+          }) =>
+              ReimbursementClaimsCompanion.insert(
+            id: id,
+            ledgerId: ledgerId,
+            receivedAt: receivedAt,
+            totalReceived: totalReceived,
+            accountId: accountId,
+            currencyCode: currencyCode,
+            amount: amount,
+            note: note,
+            createdAt: createdAt,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$ReimbursementClaimsTableProcessedTableManager = ProcessedTableManager<
+    _$BeeDatabase,
+    $ReimbursementClaimsTable,
+    ReimbursementClaim,
+    $$ReimbursementClaimsTableFilterComposer,
+    $$ReimbursementClaimsTableOrderingComposer,
+    $$ReimbursementClaimsTableAnnotationComposer,
+    $$ReimbursementClaimsTableCreateCompanionBuilder,
+    $$ReimbursementClaimsTableUpdateCompanionBuilder,
+    (
+      ReimbursementClaim,
+      BaseReferences<_$BeeDatabase, $ReimbursementClaimsTable,
+          ReimbursementClaim>
+    ),
+    ReimbursementClaim,
+    PrefetchHooks Function()>;
 
 class $BeeDatabaseManager {
   final _$BeeDatabase _db;
@@ -20462,4 +21252,6 @@ class $BeeDatabaseManager {
       $$ExchangeRatesTableTableManager(_db, _db.exchangeRates);
   $$ExchangeRateOverridesTableTableManager get exchangeRateOverrides =>
       $$ExchangeRateOverridesTableTableManager(_db, _db.exchangeRateOverrides);
+  $$ReimbursementClaimsTableTableManager get reimbursementClaims =>
+      $$ReimbursementClaimsTableTableManager(_db, _db.reimbursementClaims);
 }

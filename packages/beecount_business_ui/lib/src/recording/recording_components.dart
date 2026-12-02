@@ -206,6 +206,7 @@ class RecordingDetailsCard extends StatelessWidget {
       this.noteToggle,
       this.categoryAction,
       this.extraRows = const [],
+      this.denseProps = false,
       this.noteExpanded = true});
   final Widget note, date, tags, attachment;
   final Widget? account, noteToggle;
@@ -215,7 +216,14 @@ class RecordingDetailsCard extends StatelessWidget {
   /// account/date/tags row, so host-specific fields share the same surface.
   final List<Widget> extraRows;
 
+  /// 属性行是否紧凑横排：账户/日期/标签与 [extraRows] 依次按内容宽度排列，
+  /// 超出卡片宽度时横向滚动，不再每条扩展字段各占一行。
+  final bool denseProps;
+
   final bool noteExpanded;
+
+  static const double _propGap = 12;
+  static const double _propMaxWidth = 240;
 
   @override
   Widget build(BuildContext context) => BeeSurface(
@@ -236,30 +244,74 @@ class RecordingDetailsCard extends StatelessWidget {
               thickness: .6,
               color: Theme.of(context).dividerColor.withValues(alpha: .2)),
         ],
-        SizedBox(
-            height: 44,
-            child: Row(children: [
-              if (!noteExpanded && noteToggle != null) noteToggle!,
-              if (account != null) Expanded(child: account!),
-              if (account != null || (!noteExpanded && noteToggle != null))
+        if (denseProps)
+          SizedBox(
+              height: 44,
+              // 外层 Column 默认居中，这里必须撑满，否则短内容会整体居中。
+              width: double.infinity,
+              child: _buildDenseProps(context))
+        else ...[
+          SizedBox(
+              height: 44,
+              child: Row(children: [
+                if (!noteExpanded && noteToggle != null) noteToggle!,
+                if (account != null) Expanded(child: account!),
+                if (account != null || (!noteExpanded && noteToggle != null))
+                  const SizedBox(width: 4),
+                if (categoryAction == null) date else Flexible(child: date),
                 const SizedBox(width: 4),
-              if (categoryAction == null) date else Flexible(child: date),
-              const SizedBox(width: 4),
-              if (noteExpanded || account == null || categoryAction != null)
-                Expanded(child: tags)
-              else
-                tags,
-              if (!noteExpanded) attachment,
-              if (categoryAction != null) categoryAction!,
-            ])),
-        for (final row in extraRows) ...[
-          Divider(
-              height: 1,
-              thickness: .6,
-              color: Theme.of(context).dividerColor.withValues(alpha: .2)),
-          SizedBox(height: 44, child: row),
+                if (noteExpanded || account == null || categoryAction != null)
+                  Expanded(child: tags)
+                else
+                  tags,
+                if (!noteExpanded) attachment,
+                if (categoryAction != null) categoryAction!,
+              ])),
+          for (final row in extraRows) ...[
+            Divider(
+                height: 1,
+                thickness: .6,
+                color: Theme.of(context).dividerColor.withValues(alpha: .2)),
+            SizedBox(height: 44, child: row),
+          ],
         ],
       ]));
+
+  /// 单行横向排布：所有属性按内容宽度紧挨着放，内容超宽时才滚动。
+  /// 每项外面套一层 maxWidth 约束，让内部的 Flexible 在无界主轴下仍有界。
+  Widget _buildDenseProps(BuildContext context) {
+    final items = <Widget>[
+      if (!noteExpanded && noteToggle != null) noteToggle!,
+      if (account != null) account!,
+      date,
+      tags,
+      if (!noteExpanded) attachment,
+      ...extraRows,
+    ];
+    final scroller = ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(width: _propGap),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _propMaxWidth),
+              child: items[i],
+            ),
+          ],
+        ]),
+      ),
+    );
+    final action = categoryAction;
+    if (action == null) return scroller;
+    // 「更多分类」是分类区的兜底入口，必须常显，不能随滚动滑出屏外。
+    return Row(children: [
+      Expanded(child: scroller),
+      const SizedBox(width: 4),
+      action,
+    ]);
+  }
 }
 
 /// The app resolves built-in/custom images; this tile only handles presentation.

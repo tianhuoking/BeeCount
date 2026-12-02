@@ -3098,7 +3098,7 @@
     },
     "pendingEmptyTitle": "沒有待報銷的墊付",
     "pendingEmptyHint": "記賬時把支出標為「報銷中」，就會出現在這裡",
-    "pendingGenerateClaim": "生成報銷單",
+    "pendingGenerateClaim": "登記到帳",
     "pendingSelectedCount": "已選 {count} 筆",
     "@pendingSelectedCount": {
         "placeholders": {
@@ -3113,6 +3113,93 @@
         }
     },
     "pendingMonthPickerTitle": "選擇月份",
+    "claimSheetTitle": "登記到帳",
+    "claimSheetSummary": "{count} 筆 · 原額合計 {amount}",
+    "@claimSheetSummary": {
+        "placeholders": {
+            "count": {},
+            "amount": {}
+        }
+    },
+    "claimAmountLabel": "到帳金額",
+    "claimAccountLabel": "到帳帳戶",
+    "claimAccountEmpty": "請選擇帳戶",
+    "claimAccountPickerTitle": "選擇到帳帳戶",
+    "claimRateLabel": "匯率",
+    "claimConvertedTo": "折本位幣 {amount}",
+    "@claimConvertedTo": {
+        "placeholders": {
+            "amount": {}
+        }
+    },
+    "claimNoRateHint": "該幣種暫無可用匯率，請手動填寫",
+    "claimOverReceived": "超出原額 {amount}，將記為收入",
+    "@claimOverReceived": {
+        "placeholders": {
+            "amount": {}
+        }
+    },
+    "claimInvalidAmount": "到帳金額或匯率無效，請檢查後重試",
+    "claimBaseTotalLabel": "原額合計 {amount}",
+    "@claimBaseTotalLabel": {
+        "placeholders": {
+            "amount": {}
+        }
+    },
+    "claimAmountTooHigh": "到帳金額不能超過原額合計 {amount}",
+    "@claimAmountTooHigh": {
+        "placeholders": {
+            "amount": {}
+        }
+    },
+    "claimDateLabel": "到帳日期",
+    "claimNoteLabel": "備註（選填）",
+    "claimNoteHint": "選填，例如「打車那筆被打折」",
+    "claimSubmit": "確認登記",
+    "claimDone": "已登記 {count} 筆，到帳 {amount}",
+    "@claimDone": {
+        "placeholders": {
+            "count": {},
+            "amount": {}
+        }
+    },
+    "claimConflict": "列表已變化，請重新整理後再登記",
+    "claimSubmitFailed": "登記失敗，請重試",
+    "claimsEntry": "記錄 {count}",
+    "@claimsEntry": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "claimsPageTitle": "報銷記錄",
+    "claimsEmptyTitle": "還沒有報銷記錄",
+    "claimsEmptyHint": "錢到帳後，在「墊付待報銷」裡勾選對應的幾筆，登記到帳，這裡就會留下記錄",
+    "claimDetailUnreportedLabel": "未報部分（自行承擔）",
+    "claimDetailItemMeta": "原額 {base} → 實收 {received}",
+    "@claimDetailItemMeta": {
+        "placeholders": {
+            "base": {},
+            "received": {}
+        }
+    },
+    "claimRevoke": "撤銷本次登記",
+    "claimRevokeTitle": "撤銷這次到帳登記？",
+    "claimRevokeConfirm": "{count} 筆支出將退回「報銷中」，實收金額歸零，合計回到墊付待報銷 {amount}。",
+    "@claimRevokeConfirm": {
+        "placeholders": {
+            "count": {},
+            "amount": {}
+        }
+    },
+    "claimRevokeAction": "撤銷登記",
+    "claimCancel": "取消",
+    "claimBelongsTo": "屬於 {date} 的報銷登記（{amount}）",
+    "@claimBelongsTo": {
+        "placeholders": {
+            "date": {},
+            "amount": {}
+        }
+    },
     "txCurrencyLabel": "幣種",
     "txRateLabel": "匯率",
     "txConvertedPreview": "≈ {amount} {currency}",
