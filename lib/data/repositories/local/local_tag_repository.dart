@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../db.dart';
 import '../exceptions.dart';
 import '../tag_repository.dart';
+import '../../../utils/reimbursement_amounts.dart';
 
 /// 本地标签Repository实现
 /// 基于 Drift 数据库实现
@@ -433,7 +434,13 @@ class LocalTagRepository implements TagRepository {
       '''
       SELECT
         COUNT(*) as count,
-        COALESCE(SUM(CASE WHEN tx.type = 'expense' AND tx.exclude_from_stats = 0 THEN COALESCE(tx.native_amount, tx.amount) ELSE 0 END), 0) as expense,
+        COALESCE(SUM(CASE WHEN tx.type = 'expense' AND tx.exclude_from_stats = 0 THEN
+          CASE tx.reimbursement_status
+            WHEN 1 THEN 0
+            WHEN 2 THEN MAX(0, COALESCE(tx.native_amount, tx.amount) - COALESCE(tx.reimbursed_amount, 0))
+            ELSE COALESCE(tx.native_amount, tx.amount)
+          END
+        ELSE 0 END), 0) as expense,
         COALESCE(SUM(CASE WHEN tx.type = 'income' AND tx.exclude_from_stats = 0 THEN COALESCE(tx.native_amount, tx.amount) ELSE 0 END), 0) as income
       FROM transaction_tags tt
       INNER JOIN transactions tx ON tt.transaction_id = tx.id
@@ -700,7 +707,8 @@ class LocalTagRepository implements TagRepository {
     for (final t in txs) {
       count++;
       if (t.type == 'expense') {
-        expense += t.nativeAmount ?? t.amount;
+        // 支出口径与首页/预算一致：报销中计 0、已报销计净额。
+        expense += personalExpenseAmount(t);
       } else if (t.type == 'income') {
         income += t.nativeAmount ?? t.amount;
       }

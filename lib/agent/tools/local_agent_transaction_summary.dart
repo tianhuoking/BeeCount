@@ -60,7 +60,16 @@ final class LocalAgentTransactionSummaryDataSource {
       SELECT
         t.type AS type,
         COUNT(*) AS transaction_count,
-        COALESCE(SUM(ABS(COALESCE(t.native_amount, t.amount))), 0) AS total_amount
+        COALESCE(SUM(
+          CASE WHEN t.type = 'expense' THEN
+            CASE t.reimbursement_status
+              WHEN 1 THEN 0
+              WHEN 2 THEN MAX(0, ABS(COALESCE(t.native_amount, t.amount)) - COALESCE(t.reimbursed_amount, 0))
+              ELSE ABS(COALESCE(t.native_amount, t.amount))
+            END
+          ELSE ABS(COALESCE(t.native_amount, t.amount))
+          END
+        ), 0) AS total_amount
       FROM transactions t
       WHERE ${where.join(' AND ')}
       GROUP BY t.type
@@ -230,7 +239,16 @@ final class LocalAgentTransactionSummaryDataSource {
         c.icon AS category_icon,
         t.type AS type,
         COUNT(*) AS transaction_count,
-        COALESCE(SUM(ABS(COALESCE(t.native_amount, t.amount))), 0) AS total_amount
+        COALESCE(SUM(
+          CASE WHEN t.type = 'expense' THEN
+            CASE t.reimbursement_status
+              WHEN 1 THEN 0
+              WHEN 2 THEN MAX(0, ABS(COALESCE(t.native_amount, t.amount)) - COALESCE(t.reimbursed_amount, 0))
+              ELSE ABS(COALESCE(t.native_amount, t.amount))
+            END
+          ELSE ABS(COALESCE(t.native_amount, t.amount))
+          END
+        ), 0) AS total_amount
       FROM transactions t
       LEFT JOIN categories c ON c.id = t.category_id
       WHERE ${where.join(' AND ')}
@@ -300,7 +318,16 @@ final class LocalAgentTransactionSummaryDataSource {
         a.currency AS account_currency,
         t.type AS type,
         COUNT(*) AS transaction_count,
-        COALESCE(SUM(ABS(COALESCE(t.native_amount, t.amount))), 0) AS total_amount
+        COALESCE(SUM(
+          CASE WHEN t.type = 'expense' THEN
+            CASE t.reimbursement_status
+              WHEN 1 THEN 0
+              WHEN 2 THEN MAX(0, ABS(COALESCE(t.native_amount, t.amount)) - COALESCE(t.reimbursed_amount, 0))
+              ELSE ABS(COALESCE(t.native_amount, t.amount))
+            END
+          ELSE ABS(COALESCE(t.native_amount, t.amount))
+          END
+        ), 0) AS total_amount
       FROM transactions t
       LEFT JOIN accounts a ON a.id = t.account_id
       WHERE ${where.join(' AND ')}
@@ -325,7 +352,16 @@ final class LocalAgentTransactionSummaryDataSource {
         a.currency AS account_currency,
         t.type AS type,
         COUNT(*) AS transaction_count,
-        COALESCE(SUM(ABS(COALESCE(t.native_amount, t.amount))), 0) AS total_amount
+        COALESCE(SUM(
+          CASE WHEN t.type = 'expense' THEN
+            CASE t.reimbursement_status
+              WHEN 1 THEN 0
+              WHEN 2 THEN MAX(0, ABS(COALESCE(t.native_amount, t.amount)) - COALESCE(t.reimbursed_amount, 0))
+              ELSE ABS(COALESCE(t.native_amount, t.amount))
+            END
+          ELSE ABS(COALESCE(t.native_amount, t.amount))
+          END
+        ), 0) AS total_amount
       FROM transactions t
       LEFT JOIN accounts a ON a.id = t.to_account_id
       WHERE ${where.join(' AND ')}
@@ -427,7 +463,16 @@ final class LocalAgentTransactionSummaryDataSource {
         ) AS period,
         t.type AS type,
         COUNT(*) AS transaction_count,
-        COALESCE(SUM(ABS(COALESCE(t.native_amount, t.amount))), 0) AS total_amount
+        COALESCE(SUM(
+          CASE WHEN t.type = 'expense' THEN
+            CASE t.reimbursement_status
+              WHEN 1 THEN 0
+              WHEN 2 THEN MAX(0, ABS(COALESCE(t.native_amount, t.amount)) - COALESCE(t.reimbursed_amount, 0))
+              ELSE ABS(COALESCE(t.native_amount, t.amount))
+            END
+          ELSE ABS(COALESCE(t.native_amount, t.amount))
+          END
+        ), 0) AS total_amount
       FROM transactions t
       WHERE ${where.join(' AND ')}
       GROUP BY period, t.type
@@ -825,7 +870,16 @@ final class LocalAgentTransactionSummaryDataSource {
         tag.name AS tag_name,
         t.type AS type,
         COUNT(*) AS transaction_count,
-        COALESCE(SUM(ABS(COALESCE(t.native_amount, t.amount))), 0) AS total_amount
+        COALESCE(SUM(
+          CASE WHEN t.type = 'expense' THEN
+            CASE t.reimbursement_status
+              WHEN 1 THEN 0
+              WHEN 2 THEN MAX(0, ABS(COALESCE(t.native_amount, t.amount)) - COALESCE(t.reimbursed_amount, 0))
+              ELSE ABS(COALESCE(t.native_amount, t.amount))
+            END
+          ELSE ABS(COALESCE(t.native_amount, t.amount))
+          END
+        ), 0) AS total_amount
       FROM transactions t
       INNER JOIN transaction_tags tt ON tt.transaction_id = t.id
       INNER JOIN tags tag ON tag.id = tt.tag_id
@@ -848,7 +902,16 @@ final class LocalAgentTransactionSummaryDataSource {
       SELECT
         t.type AS type,
         COUNT(*) AS transaction_count,
-        COALESCE(SUM(ABS(COALESCE(t.native_amount, t.amount))), 0) AS total_amount
+        COALESCE(SUM(
+          CASE WHEN t.type = 'expense' THEN
+            CASE t.reimbursement_status
+              WHEN 1 THEN 0
+              WHEN 2 THEN MAX(0, ABS(COALESCE(t.native_amount, t.amount)) - COALESCE(t.reimbursed_amount, 0))
+              ELSE ABS(COALESCE(t.native_amount, t.amount))
+            END
+          ELSE ABS(COALESCE(t.native_amount, t.amount))
+          END
+        ), 0) AS total_amount
       FROM transactions t
       WHERE ${where.join(' AND ')}
         AND NOT EXISTS (
