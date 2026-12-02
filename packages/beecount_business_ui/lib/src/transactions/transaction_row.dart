@@ -40,6 +40,7 @@ class BeeTransactionRow extends StatelessWidget {
       this.deleteLabel,
       this.selected,
       this.onSelected,
+      this.leading,
       this.hidden = false,
       this.hasAttachment = false,
       this.kind = BeeTransactionKind.expense,
@@ -67,6 +68,13 @@ class BeeTransactionRow extends StatelessWidget {
   final ValueChanged<BeeTagData>? onTagTap;
   final VoidCallback? onMoreTagsTap, onAttachmentTap, onMoreFieldsTap;
   final Widget icon;
+
+  /// 行首的可选槽位（如勾选框）。
+  ///
+  /// 与 [selected] 的区别：[selected] 会把**整行点击**改为切换选中，
+  /// 并把分类图标替换成 Checkbox；[leading] 只是额外加一列，
+  /// 点击行仍然走 [onTap]，适用于"行进详情、勾选框单独选"的清单页。
+  final Widget? leading;
   final List<BeeTagData> tags;
   final VoidCallback onCategoryTap, onTap;
   final VoidCallback? onMenu;
@@ -475,18 +483,25 @@ class BeeTransactionRow extends StatelessWidget {
             line(plan.lines[i], i),
           ],
       ]);
+      final body = plan.wide
+          ? Stack(children: [
+              lines,
+              PositionedDirectional(
+                  start: 0, top: 0, child: categoryTarget())
+            ])
+          : Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              SizedBox(width: 36, child: categoryTarget()),
+              const SizedBox(width: 10),
+              Expanded(child: lines)
+            ]);
       return Padding(
           padding: EdgeInsets.symmetric(horizontal: plan.inset, vertical: 9),
-          child: plan.wide
-              ? Stack(children: [
-                  lines,
-                  PositionedDirectional(
-                      start: 0, top: 0, child: categoryTarget())
-                ])
+          child: leading == null
+              ? body
               : Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                  SizedBox(width: 36, child: categoryTarget()),
-                  const SizedBox(width: 10),
-                  Expanded(child: lines)
+                  leading!,
+                  const SizedBox(width: 4),
+                  Expanded(child: body),
                 ]));
     });
     final row = Material(

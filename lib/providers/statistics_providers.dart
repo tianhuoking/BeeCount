@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'database_providers.dart';
 import 'ui_state_providers.dart';
 import 'currency_providers.dart';
+import '../data/db.dart' show Transaction;
 import '../services/system/logger_service.dart';
 
 // 统计：账本数量
@@ -97,6 +98,19 @@ final advancePendingProvider = FutureProvider.family
     start: start,
     end: end,
   );
+});
+
+/// 清单页数据：全部「报销中」的支出（不限月份），按发生时间倒序。
+///
+/// 与 [advancePendingProvider] 的区别只是不带日期区间，因此"全部 = 各月之和"。
+/// 月份筛选、汇总、月份选项都在页面侧用纯函数算（见 reimbursement_pending_group.dart）。
+final pendingReimbursementsProvider = FutureProvider.autoDispose
+    .family<List<Transaction>, int>((ref, ledgerId) async {
+  final repo = ref.watch(repositoryProvider);
+  ref.watch(statsRefreshProvider);
+  final link = ref.keepAlive();
+  ref.onDispose(() => link.close());
+  return repo.pendingReimbursementTransactions(ledgerId);
 });
 
 // 统计：单个账户统计（余额、消费、收入）

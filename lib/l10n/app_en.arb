@@ -3930,6 +3930,31 @@
   "reimbursementDone": "Reimbursed",
   "reimbursementAdvancePending": "Advances awaiting reimbursement",
   "reimbursementReceivedAmount": "Amount received",
+  "pendingTotal": "Total to reclaim",
+  "pendingSummaryTemplate": "{count} items · oldest {days} days ago",
+  "@pendingSummaryTemplate": {
+    "placeholders": {
+      "count": {},
+      "days": {}
+    }
+  },
+  "pendingEmptyTitle": "Nothing to reclaim",
+  "pendingEmptyHint": "Mark an expense as “Pending” and it will show up here",
+  "pendingGenerateClaim": "Create claim",
+  "pendingSelectedCount": "{count} selected",
+  "@pendingSelectedCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "pendingMonthAll": "All months",
+  "pendingMonthCount": "{count} items",
+  "@pendingMonthCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "pendingMonthPickerTitle": "Select month",
   "txCurrencyLabel": "Currency",
   "txRateLabel": "Rate",
   "transactionDoubleTapHint": "Double tap",

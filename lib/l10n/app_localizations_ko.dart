@@ -7917,6 +7917,39 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reimbursementReceivedAmount => 'Amount received';
 
   @override
+  String get pendingTotal => 'Total to reclaim';
+
+  @override
+  String pendingSummaryTemplate(Object count, Object days) {
+    return '$count items · oldest $days days ago';
+  }
+
+  @override
+  String get pendingEmptyTitle => 'Nothing to reclaim';
+
+  @override
+  String get pendingEmptyHint => 'Mark an expense as “Pending” and it will show up here';
+
+  @override
+  String get pendingGenerateClaim => 'Create claim';
+
+  @override
+  String pendingSelectedCount(Object count) {
+    return '$count selected';
+  }
+
+  @override
+  String get pendingMonthAll => 'All months';
+
+  @override
+  String pendingMonthCount(Object count) {
+    return '$count items';
+  }
+
+  @override
+  String get pendingMonthPickerTitle => 'Select month';
+
+  @override
   String get txCurrencyLabel => 'Currency';
 
   @override
