@@ -15,6 +15,7 @@ import '../widgets/day_section_header.dart';
 import '../../../../styles/tokens.dart';
 import '../../../../services/billing/post_processor.dart';
 import '../../../../utils/transaction_edit_utils.dart';
+import '../../../../utils/reimbursement_amounts.dart';
 import '../../../../utils/category_utils.dart';
 import '../../../shared/resources/category_icon_adapter.dart';
 import '../../../transaction/category_detail_page.dart';
@@ -544,7 +545,8 @@ class TransactionListState extends ConsumerState<TransactionList> {
                 dayIncome += it.t.nativeAmount ?? it.t.amount;
               }
               if (it.t.type == 'expense') {
-                dayExpense += it.t.nativeAmount ?? it.t.amount;
+                // 支出口径与本月支出一致：报销中计 0、已报销计净额。
+                dayExpense += personalExpenseAmount(it.t);
               }
             }
             if (_publishedIsPreview) {

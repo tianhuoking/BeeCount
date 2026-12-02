@@ -958,7 +958,12 @@ class LocalRepository extends BaseRepository {
             COALESCE(SUM(CASE WHEN type = 'income'
               THEN COALESCE(native_amount, amount) ELSE 0 END), 0) AS income,
             COALESCE(SUM(CASE WHEN type = 'expense'
-              THEN COALESCE(native_amount, amount) ELSE 0 END), 0) AS expense
+              THEN CASE reimbursement_status
+                WHEN 1 THEN 0
+                WHEN 2 THEN MAX(0, COALESCE(native_amount, amount) - COALESCE(reimbursed_amount, 0))
+                ELSE COALESCE(native_amount, amount)
+              END
+            ELSE 0 END), 0) AS expense
           FROM transactions
           WHERE ledger_id = ? AND happened_at >= ? AND happened_at < ?
           ''', variables: [
