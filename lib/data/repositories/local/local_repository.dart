@@ -2496,6 +2496,10 @@ class LocalRepository extends BaseRepository {
       );
 
   @override
+  Future<List<Transaction>> pendingReimbursementTransactions(int ledgerId) =>
+      _statisticsRepo.pendingReimbursementTransactions(ledgerId);
+
+  @override
   Future<Map<int, Category>> getSharedSyntheticCategoriesForLedger(
           int ledgerId) =>
       _statisticsRepo.getSharedSyntheticCategoriesForLedger(ledgerId);
