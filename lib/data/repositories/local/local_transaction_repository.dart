@@ -1174,7 +1174,13 @@ class LocalTransactionRepository implements TransactionRepository {
       SELECT
         strftime('%Y-%m-%d', happened_at, 'unixepoch', 'localtime') as date,
         SUM(CASE WHEN type = 'income' AND exclude_from_stats = 0 THEN COALESCE(native_amount, amount) ELSE 0 END) as income,
-        SUM(CASE WHEN type = 'expense' AND exclude_from_stats = 0 THEN COALESCE(native_amount, amount) ELSE 0 END) as expense
+        SUM(CASE WHEN type = 'expense' AND exclude_from_stats = 0 THEN
+          CASE reimbursement_status
+            WHEN 1 THEN 0
+            WHEN 2 THEN MAX(0, COALESCE(native_amount, amount) - COALESCE(reimbursed_amount, 0))
+            ELSE COALESCE(native_amount, amount)
+          END
+        ELSE 0 END) as expense
       FROM transactions
       WHERE ledger_id = ?
         AND happened_at >= ?

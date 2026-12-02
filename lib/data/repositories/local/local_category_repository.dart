@@ -340,8 +340,20 @@ class LocalCategoryRepository implements CategoryRepository {
       '''
       SELECT
         COUNT(*) as count,
-        SUM(CASE WHEN exclude_from_stats = 0 THEN COALESCE(native_amount, amount) ELSE 0 END) as total,
-        AVG(CASE WHEN exclude_from_stats = 0 THEN COALESCE(native_amount, amount) END) as average
+        SUM(CASE WHEN exclude_from_stats = 0 THEN
+          CASE reimbursement_status
+            WHEN 1 THEN 0
+            WHEN 2 THEN MAX(0, COALESCE(native_amount, amount) - COALESCE(reimbursed_amount, 0))
+            ELSE COALESCE(native_amount, amount)
+          END
+        ELSE 0 END) as total,
+        AVG(CASE WHEN exclude_from_stats = 0 THEN
+          CASE reimbursement_status
+            WHEN 1 THEN 0
+            WHEN 2 THEN MAX(0, COALESCE(native_amount, amount) - COALESCE(reimbursed_amount, 0))
+            ELSE COALESCE(native_amount, amount)
+          END
+        END) as average
       FROM transactions
       WHERE category_id = ?1
       ''',
