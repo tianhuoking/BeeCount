@@ -1,4 +1,4 @@
-import '../db.dart' show Category;
+import '../db.dart' show Category, Transaction;
 
 /// 统计Repository接口
 /// 定义统计相关的所有数据操作
@@ -77,6 +77,12 @@ abstract class StatisticsRepository {
     required DateTime start,
     required DateTime end,
   });
+
+  /// 全部「报销中」的支出笔，按发生时间倒序。
+  ///
+  /// 过滤条件与 [advancePendingInRange] 完全一致，只是不限定日期区间，
+  /// 因此"全部口径 = 各月口径之和"这条恒等式成立。按月筛选在调用侧完成。
+  Future<List<Transaction>> pendingReimbursementTransactions(int ledgerId);
 
   /// §7 共享账本:返回该账本的 SharedLedgerCategories 行转 synthetic
   /// db.Category 索引(key = syntheticIdForSyncId(syncId))。统计页拿

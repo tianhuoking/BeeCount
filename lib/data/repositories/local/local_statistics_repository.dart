@@ -105,6 +105,22 @@ class LocalStatisticsRepository implements StatisticsRepository {
   }
 
   @override
+  Future<List<Transaction>> pendingReimbursementTransactions(int ledgerId) {
+    // 与 advancePendingInRange 同条件，仅去掉日期区间：口径可比。
+    return (db.select(db.transactions)
+          ..where((t) =>
+              t.ledgerId.equals(ledgerId) &
+              t.excludeFromStats.equals(false) &
+              t.type.equals('expense') &
+              t.reimbursementStatus.equals(ReimbursementStatus.pending))
+          ..orderBy([
+            (t) => d.OrderingTerm.desc(t.happenedAt),
+            (t) => d.OrderingTerm.desc(t.id),
+          ]))
+        .get();
+  }
+
+  @override
   Future<Map<int, Category>> getSharedSyntheticCategoriesForLedger(
       int ledgerId) async {
     final shared = await _loadSharedCategoriesForLedger(ledgerId);
