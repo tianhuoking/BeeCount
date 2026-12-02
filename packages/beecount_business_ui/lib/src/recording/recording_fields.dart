@@ -159,7 +159,8 @@ class RecordingNoteField extends StatelessWidget {
       this.historyLabel,
       this.onHistory,
       this.historyKey,
-      this.inline = true});
+      this.inline = true,
+      this.maxLines = 1});
   final TextEditingController controller;
   final FocusNode focusNode;
   final String hint;
@@ -169,12 +170,16 @@ class RecordingNoteField extends StatelessWidget {
   final VoidCallback? onHistory;
   final Key? historyKey;
   final bool inline;
+
+  /// 备注可显示的行数。记账页保持单行；需要带入多行摘要的页面传大值。
+  final int maxLines;
   @override
   Widget build(BuildContext context) => TextField(
       key: fieldKey,
       controller: controller,
       focusNode: focusNode,
       onChanged: onChanged,
+      maxLines: maxLines,
       style: TextStyle(fontSize: inline ? 12 : null),
       decoration: InputDecoration(
           hintText: hint,
@@ -306,7 +311,7 @@ class RecordingAccountControl extends StatelessWidget {
   Widget build(BuildContext context) => RecordingMetaControl(
       label: label,
       onTap: onTap,
-      child: Row(children: [
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[icon!, const SizedBox(width: 5)],
         Flexible(
             child: Text(label,

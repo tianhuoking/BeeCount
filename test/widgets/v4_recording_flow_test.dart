@@ -1114,6 +1114,10 @@ void main() {
                   .primary;
       expect(chip.tag.color, expected);
       expect(find.byTooltip(name), findsOneWidget);
+      // 属性行改为紧凑横排后，320dp 宽 + 1.4 字号时标签项落在可滑动区域右侧，
+      // 先把它滚进视野再点击。
+      await tester.ensureVisible(find.byKey(const ValueKey('recording-tags')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('recording-tags')));
       await tester.pumpAndSettle();
       expect(find.byType(BeeTagPicker), findsOneWidget);

@@ -168,8 +168,43 @@ class Transactions extends Table {
   /// v39 该笔实际收回的金额,账本本位币口径(与 nativeAmount 同基准)。
   /// 报销中恒为 0;到账登记后写实收。个人支出 = 原金额 - 本字段(负值截断为 0)。
   /// 不做"可报销金额"预估字段:打折只有到账时才知道,预估必然要二次修正。
-  RealColumn get reimbursedAmount =>
-      real().withDefault(const Constant(0))();
+  RealColumn get reimbursedAmount => real().withDefault(const Constant(0))();
+
+  /// v40 所属报销记录 id,指向 [ReimbursementClaims].id。
+  /// **NULL 即"无记录"**:R1 手工改的已报销交易、从未登记过的交易都留 NULL,
+  /// 因此撤销与归属展示都必须先判空,不能把 0 当默认可关联值。
+  IntColumn get reimbursementClaimId => integer().nullable()();
+}
+
+/// v40 报销记录(到账登记)。无状态机:一条记录 = 一次到账,生成即完成。
+/// App 内不跟踪"提交待审批",报销申请本身在公司流程里走。
+class ReimbursementClaims extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get ledgerId => integer()();
+
+  /// 到账日期。用户可改,默认今天;不存"登记时间"以外的语义。
+  DateTimeColumn get receivedAt => dateTime()();
+
+  /// 总到账额,账本本位币口径(与 nativeAmount 同基准)。
+  /// 分摊、差额、入统计的收入金额都用这个;账户余额用 [amount]。
+  RealColumn get totalReceived => real()();
+
+  /// 到账账户 id。UI 必选;允许 NULL 只为账户被删后记录仍可读。
+  IntColumn get accountId => integer().nullable()();
+
+  /// 到账币种(ISO 大写),恒等于到账账户币种。
+  /// 同币种时等于账本本位币,amount == totalReceived。
+  TextColumn get currencyCode => text()();
+
+  /// 总到账额,到账币种原币金额。账户余额按它变动。
+  RealColumn get amount => real()();
+
+  /// 备注,用户自由填写,系统不解析 —— 撤销靠 reimbursement_claim_id,
+  /// 不依赖本字段的任何文本约定。
+  TextColumn get note => text().nullable()();
+
+  /// 记录创建时间。
+  DateTimeColumn get createdAt => dateTime()();
 }
 
 class RecurringTransactions extends Table {
@@ -216,6 +251,7 @@ class RecurringTransactions extends Table {
 // AI 对话表
 class Conversations extends Table {
   IntColumn get id => integer().autoIncrement()();
+
   /// Older global conversations are adopted on first access.
   IntColumn get ledgerId => integer().nullable()();
   TextColumn get title => text().withDefault(const Constant('AI对话'))();
@@ -560,6 +596,7 @@ class SharedLedgerTags extends Table {
   PendingTransactionMoves,
   ExchangeRates,
   ExchangeRateOverrides,
+  ReimbursementClaims,
 ])
 class BeeDatabase extends _$BeeDatabase {
   BeeDatabase() : super(_openConnection());
@@ -570,7 +607,7 @@ class BeeDatabase extends _$BeeDatabase {
   BeeDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 39;
+  int get schemaVersion => 41;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -1332,13 +1369,19 @@ class BeeDatabase extends _$BeeDatabase {
             }
           }
           if (from < 36) {
-            await _addColumnIfMissing('recurring_transactions', 'cloud_handoff_issue',
+            await _addColumnIfMissing(
+                'recurring_transactions',
+                'cloud_handoff_issue',
                 'ALTER TABLE recurring_transactions ADD COLUMN cloud_handoff_issue TEXT;');
           }
           if (from < 37) {
             for (final column in const {
-              'operation_id': 'TEXT', 'write_micros': 'INTEGER', 'wire_json': 'TEXT',
-              'deferred_json': 'TEXT', 'confirmed_change_id': 'INTEGER', 'receipt_scope': 'TEXT',
+              'operation_id': 'TEXT',
+              'write_micros': 'INTEGER',
+              'wire_json': 'TEXT',
+              'deferred_json': 'TEXT',
+              'confirmed_change_id': 'INTEGER',
+              'receipt_scope': 'TEXT',
             }.entries) {
               await _addColumnIfMissing('local_changes', column.key,
                   'ALTER TABLE local_changes ADD COLUMN ${column.key} ${column.value}');
@@ -1358,6 +1401,22 @@ class BeeDatabase extends _$BeeDatabase {
             await _addColumnIfMissing('transactions', 'reimbursed_amount',
                 'ALTER TABLE transactions ADD COLUMN reimbursed_amount REAL NOT NULL DEFAULT 0;');
           }
+          if (from < 40) {
+            // v40: 报销记录(到账登记)。存量已报销交易保持 claim_id = NULL,
+            // 视为"无记录",不回溯补建历史单据。
+            await _createTableIfMissing(
+                migrator, 'reimbursement_claims', reimbursementClaims);
+            await _addColumnIfMissing('transactions', 'reimbursement_claim_id',
+                'ALTER TABLE transactions ADD COLUMN reimbursement_claim_id INTEGER;');
+          }
+          // v40 到账账户与多币种列为增量补丁:v40 建表语句在开发期演进过两次,
+          // 已创建过旧版 v40 表的库不会重跑上面的分支,这里无条件补齐(幂等)。
+          await _addColumnIfMissing('reimbursement_claims', 'account_id',
+              'ALTER TABLE reimbursement_claims ADD COLUMN account_id INTEGER;');
+          await _addColumnIfMissing('reimbursement_claims', 'currency_code',
+              "ALTER TABLE reimbursement_claims ADD COLUMN currency_code TEXT NOT NULL DEFAULT 'CNY';");
+          await _addColumnIfMissing('reimbursement_claims', 'amount',
+              'ALTER TABLE reimbursement_claims ADD COLUMN amount REAL NOT NULL DEFAULT 0;');
         },
         onCreate: (m) async {
           await m.createAll();
@@ -1399,6 +1458,9 @@ class BeeDatabase extends _$BeeDatabase {
       // v38 成员维度统计:单表过滤走本索引,不 JOIN Members 取名字。
       'CREATE INDEX IF NOT EXISTS idx_transactions_member '
           'ON transactions(member_id)',
+      // v40 撤销按记录反查关联交易,避免每条记录都全表扫。
+      'CREATE INDEX IF NOT EXISTS idx_transactions_claim '
+          'ON transactions(reimbursement_claim_id)',
     ]) {
       await customStatement(ddl);
     }

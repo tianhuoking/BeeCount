@@ -7919,7 +7919,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pendingEmptyHint => '记账时把支出标为「报销中」，就会出现在这里';
 
   @override
-  String get pendingGenerateClaim => '生成报销单';
+  String get pendingGenerateClaim => '登记到账';
 
   @override
   String pendingSelectedCount(Object count) {
@@ -7936,6 +7936,122 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pendingMonthPickerTitle => '选择月份';
+
+  @override
+  String get claimSheetTitle => '登记到账';
+
+  @override
+  String claimSheetSummary(Object count, Object amount) {
+    return '$count 笔 · 原额合计 $amount';
+  }
+
+  @override
+  String get claimAmountLabel => '到账金额';
+
+  @override
+  String get claimAccountLabel => '到账账户';
+
+  @override
+  String get claimAccountEmpty => '请选择账户';
+
+  @override
+  String get claimAccountPickerTitle => '选择到账账户';
+
+  @override
+  String get claimRateLabel => '汇率';
+
+  @override
+  String claimConvertedTo(Object amount) {
+    return '折本位币 $amount';
+  }
+
+  @override
+  String get claimNoRateHint => '该币种暂无可用汇率，请手动填写';
+
+  @override
+  String claimOverReceived(Object amount) {
+    return '超出原额 $amount，将记为收入';
+  }
+
+  @override
+  String get claimInvalidAmount => '到账金额或汇率无效，请检查后重试';
+
+  @override
+  String claimBaseTotalLabel(Object amount) {
+    return '原额合计 $amount';
+  }
+
+  @override
+  String claimAmountTooHigh(Object amount) {
+    return '到账金额不能超过原额合计 $amount';
+  }
+
+  @override
+  String get claimDateLabel => '到账日期';
+
+  @override
+  String get claimNoteLabel => '备注（可选）';
+
+  @override
+  String get claimNoteHint => '可选，例如「打车那笔被打折」';
+
+  @override
+  String get claimSubmit => '确认登记';
+
+  @override
+  String claimDone(Object count, Object amount) {
+    return '已登记 $count 笔，到账 $amount';
+  }
+
+  @override
+  String get claimConflict => '列表已变化，请刷新后再登记';
+
+  @override
+  String get claimSubmitFailed => '登记失败，请重试';
+
+  @override
+  String claimsEntry(Object count) {
+    return '记录 $count';
+  }
+
+  @override
+  String get claimsPageTitle => '报销记录';
+
+  @override
+  String get claimsEmptyTitle => '还没有报销记录';
+
+  @override
+  String get claimsEmptyHint => '钱到账后，在「垫付待报销」里勾选对应的几笔，登记到账，这里就会留下记录';
+
+  @override
+  String get claimDetailUnreportedLabel => '未报部分（自己承担）';
+
+  @override
+  String claimDetailItemMeta(Object base, Object received) {
+    return '原额 $base → 实收 $received';
+  }
+
+  @override
+  String get claimRevoke => '撤销本次登记';
+
+  @override
+  String get claimRevokeTitle => '撤销这次到账登记？';
+
+  @override
+  String claimRevokeConfirm(Object count, Object amount) {
+    return '$count 笔支出将退回「报销中」，实收金额清零，合计回到垫付待报销 $amount。';
+  }
+
+  @override
+  String get claimRevokeAction => '撤销登记';
+
+  @override
+  String get claimCancel => '取消';
+
+  @override
+  String claimBelongsTo(Object date, Object amount) {
+    return '属于 $date 的报销登记（$amount）';
+  }
 
   @override
   String get txCurrencyLabel => '币种';
@@ -18674,7 +18790,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get pendingEmptyHint => '記賬時把支出標為「報銷中」，就會出現在這裡';
 
   @override
-  String get pendingGenerateClaim => '生成報銷單';
+  String get pendingGenerateClaim => '登記到帳';
 
   @override
   String pendingSelectedCount(Object count) {
@@ -18691,6 +18807,122 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get pendingMonthPickerTitle => '選擇月份';
+
+  @override
+  String get claimSheetTitle => '登記到帳';
+
+  @override
+  String claimSheetSummary(Object count, Object amount) {
+    return '$count 筆 · 原額合計 $amount';
+  }
+
+  @override
+  String get claimAmountLabel => '到帳金額';
+
+  @override
+  String get claimAccountLabel => '到帳帳戶';
+
+  @override
+  String get claimAccountEmpty => '請選擇帳戶';
+
+  @override
+  String get claimAccountPickerTitle => '選擇到帳帳戶';
+
+  @override
+  String get claimRateLabel => '匯率';
+
+  @override
+  String claimConvertedTo(Object amount) {
+    return '折本位幣 $amount';
+  }
+
+  @override
+  String get claimNoRateHint => '該幣種暫無可用匯率，請手動填寫';
+
+  @override
+  String claimOverReceived(Object amount) {
+    return '超出原額 $amount，將記為收入';
+  }
+
+  @override
+  String get claimInvalidAmount => '到帳金額或匯率無效，請檢查後重試';
+
+  @override
+  String claimBaseTotalLabel(Object amount) {
+    return '原額合計 $amount';
+  }
+
+  @override
+  String claimAmountTooHigh(Object amount) {
+    return '到帳金額不能超過原額合計 $amount';
+  }
+
+  @override
+  String get claimDateLabel => '到帳日期';
+
+  @override
+  String get claimNoteLabel => '備註（選填）';
+
+  @override
+  String get claimNoteHint => '選填，例如「打車那筆被打折」';
+
+  @override
+  String get claimSubmit => '確認登記';
+
+  @override
+  String claimDone(Object count, Object amount) {
+    return '已登記 $count 筆，到帳 $amount';
+  }
+
+  @override
+  String get claimConflict => '列表已變化，請重新整理後再登記';
+
+  @override
+  String get claimSubmitFailed => '登記失敗，請重試';
+
+  @override
+  String claimsEntry(Object count) {
+    return '記錄 $count';
+  }
+
+  @override
+  String get claimsPageTitle => '報銷記錄';
+
+  @override
+  String get claimsEmptyTitle => '還沒有報銷記錄';
+
+  @override
+  String get claimsEmptyHint => '錢到帳後，在「墊付待報銷」裡勾選對應的幾筆，登記到帳，這裡就會留下記錄';
+
+  @override
+  String get claimDetailUnreportedLabel => '未報部分（自行承擔）';
+
+  @override
+  String claimDetailItemMeta(Object base, Object received) {
+    return '原額 $base → 實收 $received';
+  }
+
+  @override
+  String get claimRevoke => '撤銷本次登記';
+
+  @override
+  String get claimRevokeTitle => '撤銷這次到帳登記？';
+
+  @override
+  String claimRevokeConfirm(Object count, Object amount) {
+    return '$count 筆支出將退回「報銷中」，實收金額歸零，合計回到墊付待報銷 $amount。';
+  }
+
+  @override
+  String get claimRevokeAction => '撤銷登記';
+
+  @override
+  String get claimCancel => '取消';
+
+  @override
+  String claimBelongsTo(Object date, Object amount) {
+    return '屬於 $date 的報銷登記（$amount）';
+  }
 
   @override
   String get txCurrencyLabel => '幣種';

@@ -14959,7 +14959,7 @@ abstract class AppLocalizations {
   /// No description provided for @pendingGenerateClaim.
   ///
   /// In en, this message translates to:
-  /// **'Create claim'**
+  /// **'Record payout'**
   String get pendingGenerateClaim;
 
   /// No description provided for @pendingSelectedCount.
@@ -14985,6 +14985,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select month'**
   String get pendingMonthPickerTitle;
+
+  /// No description provided for @claimSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record payout'**
+  String get claimSheetTitle;
+
+  /// No description provided for @claimSheetSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items · total {amount}'**
+  String claimSheetSummary(Object count, Object amount);
+
+  /// No description provided for @claimAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Received amount'**
+  String get claimAmountLabel;
+
+  /// No description provided for @claimAccountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'To account'**
+  String get claimAccountLabel;
+
+  /// No description provided for @claimAccountEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an account'**
+  String get claimAccountEmpty;
+
+  /// No description provided for @claimAccountPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose payout account'**
+  String get claimAccountPickerTitle;
+
+  /// No description provided for @claimRateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get claimRateLabel;
+
+  /// No description provided for @claimConvertedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Base amount {amount}'**
+  String claimConvertedTo(Object amount);
+
+  /// No description provided for @claimNoRateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No rate for this currency, please enter one'**
+  String get claimNoRateHint;
+
+  /// No description provided for @claimOverReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Over by {amount}; recorded as income'**
+  String claimOverReceived(Object amount);
+
+  /// No description provided for @claimInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid amount or rate, please check'**
+  String get claimInvalidAmount;
+
+  /// No description provided for @claimBaseTotalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total {amount}'**
+  String claimBaseTotalLabel(Object amount);
+
+  /// No description provided for @claimAmountTooHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Received amount cannot exceed the total {amount}'**
+  String claimAmountTooHigh(Object amount);
+
+  /// No description provided for @claimDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Received on'**
+  String get claimDateLabel;
+
+  /// No description provided for @claimNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get claimNoteLabel;
+
+  /// No description provided for @claimNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional, e.g. \"taxi fare was discounted\"'**
+  String get claimNoteHint;
+
+  /// No description provided for @claimSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get claimSubmit;
+
+  /// No description provided for @claimDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded {count} items, received {amount}'**
+  String claimDone(Object count, Object amount);
+
+  /// No description provided for @claimConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The list has changed, please refresh and try again'**
+  String get claimConflict;
+
+  /// No description provided for @claimSubmitFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t record it, please try again'**
+  String get claimSubmitFailed;
+
+  /// No description provided for @claimsEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Records {count}'**
+  String claimsEntry(Object count);
+
+  /// No description provided for @claimsPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reimbursement records'**
+  String get claimsPageTitle;
+
+  /// No description provided for @claimsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No reimbursement records yet'**
+  String get claimsEmptyTitle;
+
+  /// No description provided for @claimsEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When the money arrives, select the matching items under pending advances and record the payout — it will show up here'**
+  String get claimsEmptyHint;
+
+  /// No description provided for @claimDetailUnreportedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unreimbursed (your cost)'**
+  String get claimDetailUnreportedLabel;
+
+  /// No description provided for @claimDetailItemMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{base} → received {received}'**
+  String claimDetailItemMeta(Object base, Object received);
+
+  /// No description provided for @claimRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke this payout'**
+  String get claimRevoke;
+
+  /// No description provided for @claimRevokeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke this payout?'**
+  String get claimRevokeTitle;
+
+  /// No description provided for @claimRevokeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} expenses will return to \"Pending\" and received amounts will be cleared, restoring {amount} to pending advances.'**
+  String claimRevokeConfirm(Object count, Object amount);
+
+  /// No description provided for @claimRevokeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get claimRevokeAction;
+
+  /// No description provided for @claimCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get claimCancel;
+
+  /// No description provided for @claimBelongsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of a payout recorded on {date} ({amount})'**
+  String claimBelongsTo(Object date, Object amount);
 
   /// No description provided for @txCurrencyLabel.
   ///

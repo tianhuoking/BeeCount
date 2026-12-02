@@ -10,7 +10,10 @@ import '../../../utils/currencies.dart';
 import '../../../utils/format_money.dart';
 import '../../../utils/reimbursement_pending_group.dart';
 import '../../../utils/transaction_edit_utils.dart';
+import '../../../providers/reimbursement_claim_providers.dart';
 import '../../shared/transactions/transaction_list_item.dart';
+import '../claim/claim_editor_page.dart';
+import '../claim/reimbursement_claims_page.dart';
 
 /// 垫付待报销清单页。
 ///
@@ -39,14 +42,33 @@ class _PendingReimbursementsPageState
     final ledgerId = ref.watch(currentLedgerIdProvider);
     final async = ref.watch(pendingReimbursementsProvider(ledgerId));
     final categories = ref.watch(categoriesProvider).valueOrNull ?? const [];
-    final accounts = ref.watch(allAccountsStreamProvider).valueOrNull ?? const [];
+    final accounts =
+        ref.watch(allAccountsStreamProvider).valueOrNull ?? const [];
     final currency =
         ref.watch(currentLedgerProvider).valueOrNull?.currency ?? 'CNY';
+    final claimsCount =
+        ref.watch(reimbursementClaimsProvider(ledgerId)).valueOrNull?.length ??
+            0;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.reimbursementAdvancePending),
         centerTitle: false,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                  builder: (_) => const ReimbursementClaimsPage()),
+            ),
+            child: Text(
+              claimsCount == 0
+                  ? l10n.claimsPageTitle
+                  : l10n.claimsEntry(claimsCount),
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -65,7 +87,7 @@ class _PendingReimbursementsPageState
                     ? _empty(l10n)
                     : _listCard(filtered, categories, accounts, l10n),
               ),
-              _bottomBar(l10n),
+              _bottomBar(l10n, all, currency, ledgerId),
             ],
           );
         },
@@ -290,8 +312,8 @@ class _PendingReimbursementsPageState
           ),
           const SizedBox(height: 10),
           Text(l10n.pendingEmptyTitle,
-              style: const TextStyle(
-                  fontSize: 15, fontWeight: FontWeight.w600)),
+              style:
+                  const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 48),
@@ -306,8 +328,14 @@ class _PendingReimbursementsPageState
     );
   }
 
-  /// 底部条：已选计数 + 恒禁用的「生成报销单」（R2 占位）。
-  Widget _bottomBar(AppLocalizations l10n) {
+  /// 底部条：已选计数 + 「登记到账」。未勾选时禁用。
+  Widget _bottomBar(
+    AppLocalizations l10n,
+    List<Transaction> all,
+    String currency,
+    int ledgerId,
+  ) {
+    final canSubmit = _selected.isNotEmpty;
     return SafeArea(
       top: false,
       child: Padding(
@@ -323,10 +351,53 @@ class _PendingReimbursementsPageState
                 ),
               ),
             ),
-            FilledButton(onPressed: null, child: Text(l10n.pendingGenerateClaim)),
+            FilledButton(
+              onPressed: canSubmit
+                  ? () => _openClaimSheet(l10n, all, currency, ledgerId)
+                  : null,
+              child: Text(l10n.pendingGenerateClaim),
+            ),
           ],
         ),
       ),
+    );
+  }
+
+  /// 勾选 → 登记到账。成功后清空勾选并刷新三处计数。
+  Future<void> _openClaimSheet(
+    AppLocalizations l10n,
+    List<Transaction> all,
+    String currency,
+    int ledgerId,
+  ) async {
+    final items = [
+      for (final t in all)
+        if (_selected.contains(t.id)) t,
+    ];
+    if (items.isEmpty) return;
+    final baseTotal = items.fold<double>(
+      0,
+      (sum, t) => sum + (t.nativeAmount ?? t.amount),
+    );
+
+    final claimId = await openReimbursementClaimEditor(
+      context,
+      ledgerId: ledgerId,
+      items: items,
+      baseTotal: baseTotal,
+      baseCurrency: currency,
+    );
+    if (claimId == null || !mounted) return;
+
+    setState(_selected.clear);
+    ref.invalidate(statsRefreshProvider);
+    ref.invalidate(pendingReimbursementsProvider(ledgerId));
+    ref.invalidate(reimbursementClaimsProvider(ledgerId));
+
+    final money =
+        '${getCurrencySymbol(currency)}${formatMoneyCompact(baseTotal, trimZeros: false)}';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.claimDone(items.length, money))),
     );
   }
 

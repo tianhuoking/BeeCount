@@ -30,7 +30,9 @@ import 'local_tag_repository.dart';
 import 'local_budget_repository.dart';
 import 'local_attachment_repository.dart';
 import 'local_exchange_rate_repository.dart';
+import '../reimbursement_claim_repository.dart';
 import 'local_member_repository.dart';
+import 'local_reimbursement_claim_repository.dart';
 
 const _balanceSettlementCategoryName = '平账';
 
@@ -70,6 +72,7 @@ class LocalRepository extends BaseRepository {
   late final LocalAttachmentRepository _attachmentRepo;
   late final LocalExchangeRateRepository _exchangeRateRepo;
   late final LocalMemberRepository _memberRepo;
+  late final LocalReimbursementClaimRepository _claimRepo;
 
   final Future<bool> Function() cloudExecutesRecurring;
 
@@ -88,6 +91,7 @@ class LocalRepository extends BaseRepository {
     _exchangeRateRepo =
         LocalExchangeRateRepository(db, trackerGetter: () => changeTracker);
     _memberRepo = LocalMemberRepository(db);
+    _claimRepo = LocalReimbursementClaimRepository(db);
   }
 
   // ============================================
@@ -2498,6 +2502,49 @@ class LocalRepository extends BaseRepository {
   @override
   Future<List<Transaction>> pendingReimbursementTransactions(int ledgerId) =>
       _statisticsRepo.pendingReimbursementTransactions(ledgerId);
+
+  // ============================================
+  // v40 报销记录(到账登记) - 委托给 LocalReimbursementClaimRepository
+  // ============================================
+
+  @override
+  Future<int> createReimbursementClaim({
+    required int ledgerId,
+    required DateTime receivedAt,
+    required double totalReceived,
+    required String currencyCode,
+    required double amount,
+    int? accountId,
+    required List<int> transactionIds,
+    String? note,
+  }) =>
+      _claimRepo.createReimbursementClaim(
+        ledgerId: ledgerId,
+        receivedAt: receivedAt,
+        totalReceived: totalReceived,
+        currencyCode: currencyCode,
+        amount: amount,
+        accountId: accountId,
+        transactionIds: transactionIds,
+        note: note,
+      );
+
+  @override
+  Future<List<ReimbursementClaimSummary>> reimbursementClaims(int ledgerId) =>
+      _claimRepo.reimbursementClaims(ledgerId);
+
+  @override
+  Future<ReimbursementClaimSummary?> reimbursementClaimSummary(
+          int claimId) =>
+      _claimRepo.reimbursementClaimSummary(claimId);
+
+  @override
+  Future<List<ReimbursementClaimLine>> reimbursementClaimLines(int claimId) =>
+      _claimRepo.reimbursementClaimLines(claimId);
+
+  @override
+  Future<void> revokeReimbursementClaim(int claimId) =>
+      _claimRepo.revokeReimbursementClaim(claimId);
 
   @override
   Future<Map<int, Category>> getSharedSyntheticCategoriesForLedger(

@@ -173,12 +173,11 @@ void main() {
                 'transfer accounts are selected above, not a blank Expanded');
         final card =
             tester.getRect(find.byKey(const ValueKey('recording-details')));
-        final date =
-            tester.getRect(find.byKey(const ValueKey('recording-date')));
+        final date = tester.getRect(find.byKey(const ValueKey('recording-date')));
         final toggle = find.byKey(const ValueKey('recording-note-compact'));
         final expectedLeft = details.noteExpanded
             ? card.left + 12
-            : tester.getRect(toggle).right + 4;
+            : tester.getRect(toggle).right + 12;
         expect(date.left, closeTo(expectedLeft, .1),
             reason:
                 'date is flush with padding or the real compact note target');

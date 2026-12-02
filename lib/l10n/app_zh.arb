@@ -3677,7 +3677,7 @@
   },
   "pendingEmptyTitle": "没有待报销的垫付",
   "pendingEmptyHint": "记账时把支出标为「报销中」，就会出现在这里",
-  "pendingGenerateClaim": "生成报销单",
+  "pendingGenerateClaim": "登记到账",
   "pendingSelectedCount": "已选 {count} 笔",
   "@pendingSelectedCount": {
     "placeholders": {
@@ -3692,6 +3692,93 @@
     }
   },
   "pendingMonthPickerTitle": "选择月份",
+  "claimSheetTitle": "登记到账",
+  "claimSheetSummary": "{count} 笔 · 原额合计 {amount}",
+  "@claimSheetSummary": {
+    "placeholders": {
+      "count": {},
+      "amount": {}
+    }
+  },
+  "claimAmountLabel": "到账金额",
+  "claimAccountLabel": "到账账户",
+  "claimAccountEmpty": "请选择账户",
+  "claimAccountPickerTitle": "选择到账账户",
+  "claimRateLabel": "汇率",
+  "claimConvertedTo": "折本位币 {amount}",
+  "@claimConvertedTo": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "claimNoRateHint": "该币种暂无可用汇率，请手动填写",
+  "claimOverReceived": "超出原额 {amount}，将记为收入",
+  "@claimOverReceived": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "claimInvalidAmount": "到账金额或汇率无效，请检查后重试",
+  "claimBaseTotalLabel": "原额合计 {amount}",
+  "@claimBaseTotalLabel": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "claimAmountTooHigh": "到账金额不能超过原额合计 {amount}",
+  "@claimAmountTooHigh": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "claimDateLabel": "到账日期",
+  "claimNoteLabel": "备注（可选）",
+  "claimNoteHint": "可选，例如「打车那笔被打折」",
+  "claimSubmit": "确认登记",
+  "claimDone": "已登记 {count} 笔，到账 {amount}",
+  "@claimDone": {
+    "placeholders": {
+      "count": {},
+      "amount": {}
+    }
+  },
+  "claimConflict": "列表已变化，请刷新后再登记",
+  "claimSubmitFailed": "登记失败，请重试",
+  "claimsEntry": "记录 {count}",
+  "@claimsEntry": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "claimsPageTitle": "报销记录",
+  "claimsEmptyTitle": "还没有报销记录",
+  "claimsEmptyHint": "钱到账后，在「垫付待报销」里勾选对应的几笔，登记到账，这里就会留下记录",
+  "claimDetailUnreportedLabel": "未报部分（自己承担）",
+  "claimDetailItemMeta": "原额 {base} → 实收 {received}",
+  "@claimDetailItemMeta": {
+    "placeholders": {
+      "base": {},
+      "received": {}
+    }
+  },
+  "claimRevoke": "撤销本次登记",
+  "claimRevokeTitle": "撤销这次到账登记？",
+  "claimRevokeConfirm": "{count} 笔支出将退回「报销中」，实收金额清零，合计回到垫付待报销 {amount}。",
+  "@claimRevokeConfirm": {
+    "placeholders": {
+      "count": {},
+      "amount": {}
+    }
+  },
+  "claimRevokeAction": "撤销登记",
+  "claimCancel": "取消",
+  "claimBelongsTo": "属于 {date} 的报销登记（{amount}）",
+  "@claimBelongsTo": {
+    "placeholders": {
+      "date": {},
+      "amount": {}
+    }
+  },
   "txCurrencyLabel": "币种",
   "txRateLabel": "汇率",
   "transactionDoubleTapHint": "双击再记",

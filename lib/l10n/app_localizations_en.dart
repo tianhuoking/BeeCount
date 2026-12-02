@@ -7931,7 +7931,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pendingEmptyHint => 'Mark an expense as “Pending” and it will show up here';
 
   @override
-  String get pendingGenerateClaim => 'Create claim';
+  String get pendingGenerateClaim => 'Record payout';
 
   @override
   String pendingSelectedCount(Object count) {
@@ -7948,6 +7948,122 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pendingMonthPickerTitle => 'Select month';
+
+  @override
+  String get claimSheetTitle => 'Record payout';
+
+  @override
+  String claimSheetSummary(Object count, Object amount) {
+    return '$count items · total $amount';
+  }
+
+  @override
+  String get claimAmountLabel => 'Received amount';
+
+  @override
+  String get claimAccountLabel => 'To account';
+
+  @override
+  String get claimAccountEmpty => 'Pick an account';
+
+  @override
+  String get claimAccountPickerTitle => 'Choose payout account';
+
+  @override
+  String get claimRateLabel => 'Rate';
+
+  @override
+  String claimConvertedTo(Object amount) {
+    return 'Base amount $amount';
+  }
+
+  @override
+  String get claimNoRateHint => 'No rate for this currency, please enter one';
+
+  @override
+  String claimOverReceived(Object amount) {
+    return 'Over by $amount; recorded as income';
+  }
+
+  @override
+  String get claimInvalidAmount => 'Invalid amount or rate, please check';
+
+  @override
+  String claimBaseTotalLabel(Object amount) {
+    return 'Total $amount';
+  }
+
+  @override
+  String claimAmountTooHigh(Object amount) {
+    return 'Received amount cannot exceed the total $amount';
+  }
+
+  @override
+  String get claimDateLabel => 'Received on';
+
+  @override
+  String get claimNoteLabel => 'Note (optional)';
+
+  @override
+  String get claimNoteHint => 'Optional, e.g. \"taxi fare was discounted\"';
+
+  @override
+  String get claimSubmit => 'Confirm';
+
+  @override
+  String claimDone(Object count, Object amount) {
+    return 'Recorded $count items, received $amount';
+  }
+
+  @override
+  String get claimConflict => 'The list has changed, please refresh and try again';
+
+  @override
+  String get claimSubmitFailed => 'Couldn\'t record it, please try again';
+
+  @override
+  String claimsEntry(Object count) {
+    return 'Records $count';
+  }
+
+  @override
+  String get claimsPageTitle => 'Reimbursement records';
+
+  @override
+  String get claimsEmptyTitle => 'No reimbursement records yet';
+
+  @override
+  String get claimsEmptyHint => 'When the money arrives, select the matching items under pending advances and record the payout — it will show up here';
+
+  @override
+  String get claimDetailUnreportedLabel => 'Unreimbursed (your cost)';
+
+  @override
+  String claimDetailItemMeta(Object base, Object received) {
+    return '$base → received $received';
+  }
+
+  @override
+  String get claimRevoke => 'Revoke this payout';
+
+  @override
+  String get claimRevokeTitle => 'Revoke this payout?';
+
+  @override
+  String claimRevokeConfirm(Object count, Object amount) {
+    return '$count expenses will return to \"Pending\" and received amounts will be cleared, restoring $amount to pending advances.';
+  }
+
+  @override
+  String get claimRevokeAction => 'Revoke';
+
+  @override
+  String get claimCancel => 'Cancel';
+
+  @override
+  String claimBelongsTo(Object date, Object amount) {
+    return 'Part of a payout recorded on $date ($amount)';
+  }
 
   @override
   String get txCurrencyLabel => 'Currency';
