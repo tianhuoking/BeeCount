@@ -7905,6 +7905,39 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reimbursementReceivedAmount => '已收金额';
 
   @override
+  String get pendingTotal => '待收回合计';
+
+  @override
+  String pendingSummaryTemplate(Object count, Object days) {
+    return '$count 笔 · 最早垫付 $days 天前';
+  }
+
+  @override
+  String get pendingEmptyTitle => '没有待报销的垫付';
+
+  @override
+  String get pendingEmptyHint => '记账时把支出标为「报销中」，就会出现在这里';
+
+  @override
+  String get pendingGenerateClaim => '生成报销单';
+
+  @override
+  String pendingSelectedCount(Object count) {
+    return '已选 $count 笔';
+  }
+
+  @override
+  String get pendingMonthAll => '全部月份';
+
+  @override
+  String pendingMonthCount(Object count) {
+    return '$count 笔';
+  }
+
+  @override
+  String get pendingMonthPickerTitle => '选择月份';
+
+  @override
   String get txCurrencyLabel => '币种';
 
   @override
@@ -18548,6 +18581,39 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get reimbursementReceivedAmount => '已收金額';
+
+  @override
+  String get pendingTotal => '待收回合計';
+
+  @override
+  String pendingSummaryTemplate(Object count, Object days) {
+    return '$count 筆 · 最早墊付 $days 天前';
+  }
+
+  @override
+  String get pendingEmptyTitle => '沒有待報銷的墊付';
+
+  @override
+  String get pendingEmptyHint => '記賬時把支出標為「報銷中」，就會出現在這裡';
+
+  @override
+  String get pendingGenerateClaim => '生成報銷單';
+
+  @override
+  String pendingSelectedCount(Object count) {
+    return '已選 $count 筆';
+  }
+
+  @override
+  String get pendingMonthAll => '全部月份';
+
+  @override
+  String pendingMonthCount(Object count) {
+    return '$count 筆';
+  }
+
+  @override
+  String get pendingMonthPickerTitle => '選擇月份';
 
   @override
   String get txCurrencyLabel => '幣種';

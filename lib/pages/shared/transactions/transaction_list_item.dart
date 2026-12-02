@@ -59,6 +59,10 @@ class TransactionListItem extends ConsumerWidget {
   final bool excludeFromStats; // 不计入收支:第二行显示「不计收支」标签
   final bool excludeFromBudget; // 不计入预算:第二行显示「不计预算」标签
 
+  /// 行首可选槽位（勾选框）。与 [isSelectionMode] 不同：本槽位不改变
+  /// 整行点击行为，行点击仍走 [onTap]，用于"点行进详情、勾选框单独选"。
+  final Widget? leading;
+
   const TransactionListItem({
     super.key,
     required this.icon,
@@ -92,6 +96,7 @@ class TransactionListItem extends ConsumerWidget {
     this.onAttachmentTap,
     this.excludeFromStats = false,
     this.excludeFromBudget = false,
+    this.leading,
   });
 
   Color _tagColor(String? value, BuildContext context) {
@@ -131,6 +136,7 @@ class TransactionListItem extends ConsumerWidget {
         foreign && nativeAmount != null && nativeAmount != amount;
     final row = BeeTransactionRow(
       horizontalInset: horizontalInset,
+      leading: leading,
       title: composed.primary,
       note: composed.parenNote,
       detailsNote: title.isEmpty ? null : title,

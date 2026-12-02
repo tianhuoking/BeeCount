@@ -14932,6 +14932,60 @@ abstract class AppLocalizations {
   /// **'Amount received'**
   String get reimbursementReceivedAmount;
 
+  /// No description provided for @pendingTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total to reclaim'**
+  String get pendingTotal;
+
+  /// No description provided for @pendingSummaryTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items · oldest {days} days ago'**
+  String pendingSummaryTemplate(Object count, Object days);
+
+  /// No description provided for @pendingEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to reclaim'**
+  String get pendingEmptyTitle;
+
+  /// No description provided for @pendingEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark an expense as “Pending” and it will show up here'**
+  String get pendingEmptyHint;
+
+  /// No description provided for @pendingGenerateClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Create claim'**
+  String get pendingGenerateClaim;
+
+  /// No description provided for @pendingSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String pendingSelectedCount(Object count);
+
+  /// No description provided for @pendingMonthAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All months'**
+  String get pendingMonthAll;
+
+  /// No description provided for @pendingMonthCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items'**
+  String pendingMonthCount(Object count);
+
+  /// No description provided for @pendingMonthPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select month'**
+  String get pendingMonthPickerTitle;
+
   /// No description provided for @txCurrencyLabel.
   ///
   /// In en, this message translates to:

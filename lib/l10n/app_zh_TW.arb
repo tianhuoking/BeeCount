@@ -3088,6 +3088,31 @@
     "reimbursementDone": "已報銷",
     "reimbursementAdvancePending": "墊付待報銷",
     "reimbursementReceivedAmount": "已收金額",
+    "pendingTotal": "待收回合計",
+    "pendingSummaryTemplate": "{count} 筆 · 最早墊付 {days} 天前",
+    "@pendingSummaryTemplate": {
+        "placeholders": {
+            "count": {},
+            "days": {}
+        }
+    },
+    "pendingEmptyTitle": "沒有待報銷的墊付",
+    "pendingEmptyHint": "記賬時把支出標為「報銷中」，就會出現在這裡",
+    "pendingGenerateClaim": "生成報銷單",
+    "pendingSelectedCount": "已選 {count} 筆",
+    "@pendingSelectedCount": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "pendingMonthAll": "全部月份",
+    "pendingMonthCount": "{count} 筆",
+    "@pendingMonthCount": {
+        "placeholders": {
+            "count": {}
+        }
+    },
+    "pendingMonthPickerTitle": "選擇月份",
     "txCurrencyLabel": "幣種",
     "txRateLabel": "匯率",
     "txConvertedPreview": "≈ {amount} {currency}",

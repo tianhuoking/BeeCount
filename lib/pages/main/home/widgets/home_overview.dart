@@ -12,6 +12,7 @@ import 'home_budget_summary.dart';
 import 'home_budget_indicator.dart';
 import '../../../../utils/format_utils.dart';
 import '../../../../utils/currencies.dart';
+import '../../../reimbursement/pending/pending_reimbursements_page.dart';
 
 final homeBrandVisibleProvider = StateProvider<bool>((ref) => true);
 final homeBrandPreferenceInitProvider = FutureProvider<void>((ref) async {
@@ -112,34 +113,49 @@ class HomeOverview extends ConsumerWidget {
             ? const HomeBudgetSummary()
             : null,
       ),
-      // v39 报销：垫付未收回的金额单列，不计入上方支出。
+      // v39 报销：垫付未收回的金额单列，不计入上方支出。整行可点进清单页。
       if (advancePending > 0)
         Padding(
-          padding: const EdgeInsets.only(top: 6, left: 6, right: 6),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Icon(Icons.receipt_long_outlined,
-                  size: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
-              const SizedBox(width: 4),
-              Text(
-                '${l10n.reimbursementAdvancePending} ',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+          padding: const EdgeInsets.only(top: 2, left: 2, right: 2),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const PendingReimbursementsPage(),
               ),
-              Text(
-                hidden
-                    ? '****'
-                    : '${getCurrencySymbol(currency)}${amount(advancePending)}',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Icon(Icons.receipt_long_outlined,
+                      size: 13,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${l10n.reimbursementAdvancePending} ',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    hidden
+                        ? '****'
+                        : '${getCurrencySymbol(currency)}${amount(advancePending)}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Icon(Icons.chevron_right,
+                      size: 14,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ],
               ),
-            ],
+            ),
           ),
         ),
     ]);

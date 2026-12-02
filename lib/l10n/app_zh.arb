@@ -3667,6 +3667,31 @@
   "reimbursementDone": "已报销",
   "reimbursementAdvancePending": "垫付待报销",
   "reimbursementReceivedAmount": "已收金额",
+  "pendingTotal": "待收回合计",
+  "pendingSummaryTemplate": "{count} 笔 · 最早垫付 {days} 天前",
+  "@pendingSummaryTemplate": {
+    "placeholders": {
+      "count": {},
+      "days": {}
+    }
+  },
+  "pendingEmptyTitle": "没有待报销的垫付",
+  "pendingEmptyHint": "记账时把支出标为「报销中」，就会出现在这里",
+  "pendingGenerateClaim": "生成报销单",
+  "pendingSelectedCount": "已选 {count} 笔",
+  "@pendingSelectedCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "pendingMonthAll": "全部月份",
+  "pendingMonthCount": "{count} 笔",
+  "@pendingMonthCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "pendingMonthPickerTitle": "选择月份",
   "txCurrencyLabel": "币种",
   "txRateLabel": "汇率",
   "transactionDoubleTapHint": "双击再记",
