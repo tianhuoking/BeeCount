@@ -69,4 +69,54 @@ void main() {
     // used = 100 + 30 = 130:(b) 被排除,(c) 仍计入
     expect(usage.used, 130.0);
   });
+
+  /// v39:预算占用改为「所有成员的支出都算」——
+  /// 配偶/孩子/家庭公共承担的花费同样消耗本月预算。
+  test('getBudgetUsage 计入所有成员承担（含家庭公共）', () async {
+    final lid = await seedLedger();
+
+    // 预设成员由种子写入：本人 / 配偶 / 家庭公共
+    final members = await repo.getAllMembers();
+    final self = members.firstWhere((m) => m.isSelf);
+    final spouse = members.firstWhere((m) => m.name == '配偶');
+    final shared = members.firstWhere((m) => m.name == '家庭公共');
+
+    final budgetId = await repo.createBudget(
+      ledgerId: lid,
+      type: 'total',
+      amount: 1000,
+    );
+
+    await repo.addTransaction(
+      ledgerId: lid,
+      type: 'expense',
+      amount: 100,
+      happenedAt: DateTime(2026, 6, 18),
+      memberId: self.id,
+    );
+    await repo.addTransaction(
+      ledgerId: lid,
+      type: 'expense',
+      amount: 200,
+      happenedAt: DateTime(2026, 6, 18),
+      memberId: spouse.id,
+    );
+    await repo.addTransaction(
+      ledgerId: lid,
+      type: 'expense',
+      amount: 300,
+      happenedAt: DateTime(2026, 6, 18),
+      memberId: shared.id,
+    );
+    // 未指定承担人（NULL 即本人）也算
+    await repo.addTransaction(
+      ledgerId: lid,
+      type: 'expense',
+      amount: 50,
+      happenedAt: DateTime(2026, 6, 18),
+    );
+
+    final usage = await repo.getBudgetUsage(budgetId, DateTime(2026, 6, 18));
+    expect(usage.used, 650.0);
+  });
 }

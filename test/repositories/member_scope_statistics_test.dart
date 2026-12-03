@@ -3,10 +3,11 @@ import 'package:beecount/data/repositories/local/local_statistics_repository.dar
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 真实 SQLite 下的成员口径验证。
+/// 真实 SQLite 下的支出合计口径验证。
 ///
-/// 重点不是单个函数,而是**聚合 SQL 能否正确执行** —— 统计/月度/年度/
-/// 垫付这几处把成员条件拼进了 SQL 字符串,语法错误只有跑起来才暴露。
+/// 口径(v39 起):**所有成员的支出都计入合计**(含家庭公共与他人承担),
+/// 成员维度只用于成员统计页的拆分。这里重点验证聚合 SQL 能正确执行且
+/// 不再按承担人过滤。
 void main() {
   late BeeDatabase db;
   late LocalStatisticsRepository stats;
@@ -58,7 +59,7 @@ void main() {
 
   tearDown(() => db.close());
 
-  group('聚合 SQL 可执行且口径正确', () {
+  group('聚合 SQL 可执行且计入全部成员', () {
     setUp(() async {
       await insertTx(amount: 100, note: '未指定=本人');
       await insertTx(amount: 50, memberId: selfId, note: '本人');
@@ -67,30 +68,30 @@ void main() {
       await insertTx(amount: 1000, type: 'income', note: '工资');
     });
 
-    test('monthlyTotals 只算本人承担', () async {
+    test('monthlyTotals 计入所有成员', () async {
       final r = await stats.monthlyTotals(
           ledgerId: 1, month: DateTime(2026, 12));
-      expect(r.$2, 150); // 100 + 50,配偶那两笔排除
+      expect(r.$2, 650); // 100 + 50 + 200 + 300,含配偶承担
       expect(r.$1, 1000); // 收入不受成员影响
     });
 
-    test('totalsInRange 只算本人承担', () async {
+    test('totalsInRange 计入所有成员', () async {
       final r = await stats.totalsInRange(
         ledgerId: 1,
         start: DateTime(2026, 12, 1),
         end: DateTime(2027, 1, 1),
       );
-      expect(r.$2, 150);
+      expect(r.$2, 650);
       expect(r.$1, 1000);
     });
 
-    test('yearlyTotals 只算本人承担', () async {
+    test('yearlyTotals 计入所有成员', () async {
       final r = await stats.yearlyTotals(ledgerId: 1, year: 2026);
-      expect(r.$2, 150);
+      expect(r.$2, 650);
       expect(r.$1, 1000);
     });
 
-    test('分类聚合只算本人承担', () async {
+    test('分类聚合计入所有成员', () async {
       final rows = await stats.totalsByCategory(
         ledgerId: 1,
         type: 'expense',
@@ -98,10 +99,10 @@ void main() {
         end: DateTime(2027, 1, 1),
       );
       final total = rows.fold<double>(0, (acc, r) => acc + r.total);
-      expect(total, 150);
+      expect(total, 650);
     });
 
-    test('按日汇总只算本人承担', () async {
+    test('按日汇总计入所有成员', () async {
       final rows = await stats.totalsByDay(
         ledgerId: 1,
         type: 'expense',
@@ -109,23 +110,23 @@ void main() {
         end: DateTime(2026, 12, 6),
       );
       final total = rows.fold<double>(0, (acc, r) => acc + r.total);
-      expect(total, 150);
+      expect(total, 650);
     });
 
-    test('按年序列只算本人承担', () async {
+    test('按年序列计入所有成员', () async {
       final rows = await stats.totalsByYearSeries(ledgerId: 1, type: 'expense');
       expect(rows.length, 1);
-      expect(rows.first.total, 150);
+      expect(rows.first.total, 650);
     });
 
-    test('区间按月/按年两处只算本人承担', () async {
+    test('区间按月/按年两处计入所有成员', () async {
       final byMonth = await stats.totalsByMonthInRange(
         ledgerId: 1,
         type: 'expense',
         start: DateTime(2026, 12, 1),
         end: DateTime(2027, 1, 1),
       );
-      expect(byMonth.fold<double>(0, (a, r) => a + r.total), 150);
+      expect(byMonth.fold<double>(0, (a, r) => a + r.total), 650);
 
       final byYear = await stats.totalsByYearInRange(
         ledgerId: 1,
@@ -133,12 +134,12 @@ void main() {
         start: DateTime(2026, 1, 1),
         end: DateTime(2027, 1, 1),
       );
-      expect(byYear.fold<double>(0, (a, r) => a + r.total), 150);
+      expect(byYear.fold<double>(0, (a, r) => a + r.total), 650);
     });
   });
 
   group('与报销净额叠加', () {
-    test('报销中的垫付只算本人承担', () async {
+    test('报销中的垫付按全部成员汇总,且不计入支出', () async {
       await insertTx(amount: 500, status: 1, note: '垫付-本人');
       await insertTx(amount: 700, status: 1, memberId: spouseId, note: '垫付-配偶');
 
@@ -147,22 +148,22 @@ void main() {
         start: DateTime(2026, 12, 1),
         end: DateTime(2027, 1, 1),
       );
-      expect(pending, 500);
+      expect(pending, 1200); // 500 + 700,垫付与承担人无关
 
       final monthly = await stats.monthlyTotals(
           ledgerId: 1, month: DateTime(2026, 12));
-      expect(monthly.$2, 0); // 报销中不计入个人支出
+      expect(monthly.$2, 0); // 报销中的垫付不计入支出
     });
 
-    test('他人承担 + 已报销部分收回：都不进个人支出', () async {
+    test('他人承担 + 已报销部分收回：按净额计入', () async {
       await insertTx(
           amount: 400, memberId: spouseId, status: 2, reimbursed: 100);
       final monthly = await stats.monthlyTotals(
           ledgerId: 1, month: DateTime(2026, 12));
-      expect(monthly.$2, 0);
+      expect(monthly.$2, 300);
     });
 
-    test('本人承担 + 已报销部分收回：只计自担部分', () async {
+    test('已报销部分收回：只计自担部分', () async {
       await insertTx(amount: 400, memberId: selfId, status: 2, reimbursed: 100);
       final monthly = await stats.monthlyTotals(
           ledgerId: 1, month: DateTime(2026, 12));
@@ -172,7 +173,7 @@ void main() {
     test('区间按月/按年聚合同样扣净额', () async {
       await insertTx(amount: 400, status: 2, reimbursed: 100); // 本人，自担 300
       await insertTx(amount: 600, status: 1); // 本人垫付中，计 0
-      await insertTx(amount: 700, memberId: spouseId); // 他人承担，计 0
+      await insertTx(amount: 700, memberId: spouseId); // 他人承担，计 700
 
       final byMonth = await stats.totalsByMonthInRange(
         ledgerId: 1,
@@ -180,7 +181,7 @@ void main() {
         start: DateTime(2026, 12, 1),
         end: DateTime(2027, 1, 1),
       );
-      expect(byMonth.fold<double>(0, (a, r) => a + r.total), 300);
+      expect(byMonth.fold<double>(0, (a, r) => a + r.total), 1000);
 
       final byYear = await stats.totalsByYearInRange(
         ledgerId: 1,
@@ -188,7 +189,7 @@ void main() {
         start: DateTime(2026, 1, 1),
         end: DateTime(2027, 1, 1),
       );
-      expect(byYear.fold<double>(0, (a, r) => a + r.total), 300);
+      expect(byYear.fold<double>(0, (a, r) => a + r.total), 1000);
     });
   });
 }

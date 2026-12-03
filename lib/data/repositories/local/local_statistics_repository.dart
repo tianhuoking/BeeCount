@@ -19,23 +19,11 @@ class LocalStatisticsRepository implements StatisticsRepository {
   // 承担方成员口径
   // ============================================
 
-  /// 「本人」成员 id 缓存。成员是全局名单且「本人」不可删、不可停用,
-  /// id 稳定,所以只查一次即可。
-  int? _selfMemberIdCache;
-  bool _selfMemberIdLoaded = false;
-
-  Future<int?> _selfMemberId() async {
-    if (_selfMemberIdLoaded) return _selfMemberIdCache;
-    final row = await (db.select(db.members)
-          ..where((m) => m.isSelf.equals(true)))
-        .getSingleOrNull();
-    _selfMemberIdLoaded = true;
-    return _selfMemberIdCache = row?.id;
-  }
-
-  /// 个人支出范围的构造入口:统计口径的每一处都必须经由它。
-  Future<MemberScope> _personalScope() async =>
-      MemberScope.personal(await _selfMemberId());
+  /// 合计口径:**所有成员的支出都计入**(含家庭公共与他人承担)。
+  ///
+  /// v39 起不再按「本人承担」过滤 —— 首页本月支出、结余、图表与成员统计页
+  /// 的总额必须一致。成员维度只用于成员统计页里按人拆分的那几行。
+  MemberScope get _totalScope => MemberScope.all;
 
   @override
   Future<List<({int? id, String name, String? icon, double total})>> totalsByCategory({
@@ -58,7 +46,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
     final shared = await _loadSharedCategoriesForLedger(ledgerId);
     final map = <int?, double>{};
     final names = <int?, String>{};
-    final scope = await _personalScope();
+    final scope = _totalScope;
     final icons = <int?, String?>{};
     for (final r in rows) {
       final t = r.readTable(db.transactions);
@@ -110,7 +98,6 @@ class LocalStatisticsRepository implements StatisticsRepository {
     required DateTime start,
     required DateTime end,
   }) async {
-    final selfId = await _selfMemberId() ?? -1;
     final result = await db.customSelect(
       '''
       SELECT COALESCE(SUM(COALESCE(native_amount, amount)), 0) AS pending
@@ -118,13 +105,11 @@ class LocalStatisticsRepository implements StatisticsRepository {
       WHERE ledger_id = ?1 AND happened_at >= ?2 AND happened_at < ?3
         AND exclude_from_stats = 0
         AND type = 'expense' AND reimbursement_status = 1
-        AND ${personalExpenseSqlCondition('?4')}
       ''',
       variables: [
         d.Variable<int>(ledgerId),
         d.Variable<DateTime>(start),
         d.Variable<DateTime>(end),
-        d.Variable<int>(selfId),
       ],
       readsFrom: {db.transactions},
     ).getSingle();
@@ -198,7 +183,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
     final rows = await q.get();
     final shared = await _loadSharedCategoriesForLedger(ledgerId);
     final map = <int?, double>{};
-    final scope = await _personalScope();
+    final scope = _totalScope;
     final categoryInfo = <int?, ({String name, String? icon, int? parentId, int level})>{};
 
     for (final r in rows) {
@@ -278,7 +263,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
               t.happenedAt.isBiggerOrEqualValue(start) & t.happenedAt.isSmallerThanValue(end)))
         .get();
     final map = <DateTime, double>{};
-    final scope = await _personalScope();
+    final scope = _totalScope;
     for (final t in rows) {
       final dt = t.happenedAt.toLocal();
       final day = DateTime(dt.year, dt.month, dt.day);
@@ -313,7 +298,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
               t.happenedAt.isSmallerThanValue(yr.end)))
         .get();
     final map = <int, double>{};
-    final scope = await _personalScope();
+    final scope = _totalScope;
     for (final t in rows) {
       // 年范围 [当年1月周期起点, 次年1月周期起点) 内的标签必属 year,直接取 month
       final label = labelForDate(t.happenedAt.toLocal(), sd);
@@ -342,7 +327,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
     if (rows.isEmpty) return const [];
     final sd = await _monthStartDayOf(ledgerId);
     final map = <int, double>{};
-    final scope = await _personalScope();
+    final scope = _totalScope;
     int minYear = 9999, maxYear = 0;
     for (final t in rows) {
       final y = labelForDate(t.happenedAt.toLocal(), sd).year;
@@ -376,7 +361,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
               t.happenedAt.isSmallerThanValue(end)))
         .get();
     final map = <DateTime, double>{};
-    final scope = await _personalScope();
+    final scope = _totalScope;
     for (final t in rows) {
       final amount = scopedExpense(t, scope);
       if (amount <= 0) continue;
@@ -413,7 +398,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
               t.happenedAt.isSmallerThanValue(end)))
         .get();
     final map = <int, double>{};
-    final scope = await _personalScope();
+    final scope = _totalScope;
     for (final t in rows) {
       final amount = scopedExpense(t, scope);
       if (amount <= 0) continue;
@@ -434,14 +419,12 @@ class LocalStatisticsRepository implements StatisticsRepository {
     required DateTime start,
     required DateTime end,
   }) async {
-    final selfId = await _selfMemberId() ?? -1;
     // 使用 SQL 聚合查询，比查出全部数据再累加快得多
     final result = await db.customSelect(
       '''
       SELECT
         COALESCE(SUM(CASE WHEN type = 'income' THEN COALESCE(native_amount, amount) ELSE 0 END), 0) AS income,
-        COALESCE(SUM(CASE WHEN type = 'expense'
-          AND ${personalExpenseSqlCondition('?4')} THEN
+        COALESCE(SUM(CASE WHEN type = 'expense' THEN
           CASE reimbursement_status
             WHEN 1 THEN 0
             WHEN 2 THEN MAX(0, COALESCE(native_amount, amount) - reimbursed_amount)
@@ -456,7 +439,6 @@ class LocalStatisticsRepository implements StatisticsRepository {
         d.Variable<int>(ledgerId),
         d.Variable<DateTime>(start),
         d.Variable<DateTime>(end),
-        d.Variable<int>(selfId),
       ],
       readsFrom: {db.transactions},
     ).getSingle();
@@ -488,15 +470,13 @@ class LocalStatisticsRepository implements StatisticsRepository {
     final range = periodForLabel(month.year, month.month, sd);
     final start = range.start;
     final end = range.end;
-    final selfId = await _selfMemberId() ?? -1;
 
     // 使用 SQL 聚合查询，比查出全部数据再累加快得多
     final result = await db.customSelect(
       '''
       SELECT
         COALESCE(SUM(CASE WHEN type = 'income' THEN COALESCE(native_amount, amount) ELSE 0 END), 0) AS income,
-        COALESCE(SUM(CASE WHEN type = 'expense'
-          AND ${personalExpenseSqlCondition('?4')} THEN
+        COALESCE(SUM(CASE WHEN type = 'expense' THEN
           CASE reimbursement_status
             WHEN 1 THEN 0
             WHEN 2 THEN MAX(0, COALESCE(native_amount, amount) - reimbursed_amount)
@@ -511,7 +491,6 @@ class LocalStatisticsRepository implements StatisticsRepository {
         d.Variable<int>(ledgerId),
         d.Variable<DateTime>(start),
         d.Variable<DateTime>(end),
-        d.Variable<int>(selfId),
       ],
       readsFrom: {db.transactions},
     ).getSingle();
@@ -530,15 +509,13 @@ class LocalStatisticsRepository implements StatisticsRepository {
     final range = yearRangeFor(year, sd);
     final start = range.start;
     final end = range.end;
-    final selfId = await _selfMemberId() ?? -1;
 
     // 使用 SQL 聚合查询，比查出全部数据再累加快得多
     final result = await db.customSelect(
       '''
       SELECT
         COALESCE(SUM(CASE WHEN type = 'income' THEN COALESCE(native_amount, amount) ELSE 0 END), 0) AS income,
-        COALESCE(SUM(CASE WHEN type = 'expense'
-          AND ${personalExpenseSqlCondition('?4')} THEN
+        COALESCE(SUM(CASE WHEN type = 'expense' THEN
           CASE reimbursement_status
             WHEN 1 THEN 0
             WHEN 2 THEN MAX(0, COALESCE(native_amount, amount) - reimbursed_amount)
@@ -553,7 +530,6 @@ class LocalStatisticsRepository implements StatisticsRepository {
         d.Variable<int>(ledgerId),
         d.Variable<DateTime>(start),
         d.Variable<DateTime>(end),
-        d.Variable<int>(selfId),
       ],
       readsFrom: {db.transactions},
     ).getSingle();

@@ -16,7 +16,6 @@ import '../../../../styles/tokens.dart';
 import '../../../../services/billing/post_processor.dart';
 import '../../../../utils/transaction_edit_utils.dart';
 import '../../../../utils/member_scope.dart';
-import '../../../../providers/member_providers.dart';
 import '../../../../utils/category_utils.dart';
 import '../../../shared/resources/category_icon_adapter.dart';
 import '../../../transaction/category_detail_page.dart';
@@ -477,13 +476,8 @@ class TransactionListState extends ConsumerState<TransactionList> {
 
     _buildFlatItems();
 
-    // 每日小计与本月支出同口径：个人支出 = 报销净额 × 承担人是本人。
-    // 共享账本不按成员拆分（协作成员与本机成员名单无关），用全量范围。
-    final selfMemberId = ref.watch(selfMemberIdProvider);
-    final isSharedLedger =
-        ref.read(currentLedgerProvider).valueOrNull?.syncId != null;
-    final dayExpenseScope =
-        isSharedLedger ? MemberScope.all : MemberScope.personal(selfMemberId);
+    // 每日小计与本月支出同口径：所有成员的支出都计入（含共享账本的协作成员）。
+    const dayExpenseScope = MemberScope.all;
 
     if (_flatItems.isEmpty &&
         (_detailsError != null || widget.sourceError != null)) {

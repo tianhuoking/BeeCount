@@ -3,7 +3,6 @@ import 'package:uuid/uuid.dart';
 
 import '../../db.dart';
 import '../budget_repository.dart';
-import '../../../utils/member_scope.dart';
 import '../../../utils/month_range.dart';
 
 const _uuid = Uuid();
@@ -18,15 +17,6 @@ class LocalBudgetRepository implements BudgetRepository {
   final BeeDatabase db;
 
   LocalBudgetRepository(this.db);
-
-  /// 「本人」成员 id;库内缺失时返回 -1（NULL 分支仍计入存量数据）。
-  /// 预算占用只按本人承担的支出计算,他人承担的不占预算。
-  Future<int> _selfMemberIdOrFallback() async {
-    final row = await (db.select(db.members)
-          ..where((m) => m.isSelf.equals(true)))
-        .getSingleOrNull();
-    return row?.id ?? -1;
-  }
 
   /// 读取账本的自定义每月起始日(1-28);账本缺失或查询异常时按 1(自然月)降级。
   Future<int> _monthStartDayOf(int ledgerId) async {
@@ -177,11 +167,10 @@ class LocalBudgetRepository implements BudgetRepository {
     final startDate = range.start;
     final endDate = range.end;
 
-    // 查询该周期内的支出
-    final selfId = await _selfMemberIdOrFallback();
+    // 查询该周期内的支出（口径：所有成员的支出都占预算，含家庭公共）
     double used = 0;
     if (budget.type == 'total') {
-      // 总预算：统计所有支出（仅本人承担，他人承担的不占预算）
+      // 总预算：统计全部支出
       final result = await db.customSelect(
         '''
         SELECT COALESCE(SUM(
@@ -197,13 +186,11 @@ class LocalBudgetRepository implements BudgetRepository {
           AND exclude_from_budget = 0
           AND happened_at >= ?
           AND happened_at < ?
-          AND ${personalExpenseSqlCondition('?4')}
         ''',
         variables: [
           d.Variable.withInt(budget.ledgerId),
           d.Variable.withDateTime(startDate),
           d.Variable.withDateTime(endDate),
-          d.Variable.withInt(selfId),
         ],
         readsFrom: {db.transactions},
       ).getSingle();
@@ -227,7 +214,6 @@ class LocalBudgetRepository implements BudgetRepository {
           AND t.happened_at >= ?
           AND t.happened_at < ?
           AND (t.category_id = ? OR c.parent_id = ?)
-          AND ${personalExpenseSqlCondition('?6', column: 't.member_id')}
         ''',
         variables: [
           d.Variable.withInt(budget.ledgerId),
@@ -235,7 +221,6 @@ class LocalBudgetRepository implements BudgetRepository {
           d.Variable.withDateTime(endDate),
           d.Variable.withInt(budget.categoryId!),
           d.Variable.withInt(budget.categoryId!),
-          d.Variable.withInt(selfId),
         ],
         readsFrom: {db.transactions, db.categories},
       ).getSingle();

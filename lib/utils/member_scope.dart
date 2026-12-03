@@ -3,25 +3,30 @@ import 'reimbursement_amounts.dart';
 
 /// 成员（承担方）统计口径。
 ///
-/// 规则只有一条:**只有「本人」承担（或未指定，即 `member_id` 为 NULL）的支出
-/// 才算个人支出**。家庭公共与他人承担一律排除；收入与转账不受成员维度影响。
+/// **合计口径自 v39 起为「全部成员」**：首页本月支出/结余、预算占用、图表、
+/// Agent 汇总、小组件都直接用 [all]，不再按承担人过滤 —— 配偶、孩子、家庭
+/// 公共花掉的钱同样是这个月花掉的钱。
 ///
-/// 与报销净额是两层过滤:本层回答"这笔记不记在我头上",金额多少由
-/// [personalExpenseAmount] 决定。两层叠加不重复扣减（报销中 → 0,再被成员
-/// 排除仍是 0）。
+/// [personal] 与 [member] 只服务成员统计页：那一页需要把总额拆到每个人头上，
+/// 其中「本人」这一行要把 `member_id` 为 NULL 的存量交易算进来。
+///
+/// 与报销净额是两层过滤:本层回答"这笔记给谁",金额多少由
+/// [personalExpenseAmount] 决定。
 sealed class MemberScope {
   const MemberScope();
 
   /// 该笔交易是否落在本范围内。
   bool includes(Transaction t);
 
-  /// 全部成员合计:图表页「全部」筛选、成员统计页的总额行。
+  /// 合计口径:所有成员的支出都计入，首页与预算都用它。
   ///
   /// 注意这与 [personal] 是两回事 —— 「全部」包含他人承担的支出,
   /// 「个人」排除;不能用传 null 来表达这个区别。
   static const MemberScope all = AllMembersScope();
 
-  /// 个人口径:未指定承担人（NULL）或承担人是「本人」。
+  /// 「本人」名下:未指定承担人（NULL）或承担人是「本人」。
+  ///
+  /// 只在成员统计页里给「本人」那一行用,不参与任何合计。
   static MemberScope personal(int? selfMemberId) =>
       PersonalMemberScope(selfMemberId);
 
@@ -71,15 +76,16 @@ class SpecificMemberScope extends MemberScope {
 /// 该笔计入本范围的支出金额。
 ///
 /// 范围内 → 报销净额口径（[personalExpenseAmount]）；范围外 → 0。
-/// 统计、预算、图表、AI 汇总的支出数字都必须走这里。
 double scopedExpense(Transaction t, MemberScope scope) =>
     scope.includes(t) ? personalExpenseAmount(t) : 0;
 
-/// SQL 聚合里判定"这笔支出算个人"的条件片段。
+/// SQL 聚合里判定"这笔支出归到本人名下"的条件片段（成员统计页专用）。
 ///
 /// [param] 是绑定变量占位符（如 `?4`），值应为本人成员 id，库内缺失时传 -1
 /// （`member_id IS NULL` 分支仍保证存量数据被计入）。
 /// [column] 允许带表别名，如 `t.member_id`。
+///
+/// 合计口径（首页/预算/图表）**不要**再用这个条件 —— 见 [MemberScope.all]。
 String personalExpenseSqlCondition(String param, {String column = 'member_id'}) =>
     '($column IS NULL OR $column = $param)';
 
