@@ -608,6 +608,7 @@ void main() {
           nativeAmount: native,
           reimbursementStatus: 0,
           reimbursedAmount: 0,
+          memberId: null,
         );
     for (final bad in [
       (to: cnyFrom, result: draft()),

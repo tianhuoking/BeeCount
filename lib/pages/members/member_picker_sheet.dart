@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 
+import '../../data/db.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/member_providers.dart';
+import 'member_display.dart';
+import 'member_manage_page.dart';
 
 /// 承担方选择结果。
 ///
@@ -39,7 +42,7 @@ Future<MemberPick?> showMemberPicker(
             padding: const EdgeInsets.only(bottom: 8),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               ListTile(
-                leading: _MemberDot(color: self?.color),
+                leading: _MemberDot(member: self),
                 title: Text(self?.name ?? l10n.memberSelf),
                 trailing: selectedMemberId == null
                     ? Icon(Icons.check, size: 20, color: primary)
@@ -48,13 +51,36 @@ Future<MemberPick?> showMemberPicker(
               ),
               for (final member in others)
                 ListTile(
-                  leading: _MemberDot(color: member.color),
+                  leading: _MemberDot(member: member),
                   title: Text(member.name),
                   trailing: selectedMemberId == member.id
                       ? Icon(Icons.check, size: 20, color: primary)
                       : null,
                   onTap: () => Navigator.pop(context, MemberPick(member.id)),
                 ),
+              // 管理入口压在列表底部：进管理页后返回，本弹层仍开着，
+              // 名单已随 stream 刷新，不需要重开弹层。
+              Divider(
+                height: 1,
+                indent: 16,
+                endIndent: 16,
+                color: Theme.of(context).dividerColor.withValues(alpha: .4),
+              ),
+              ListTile(
+                key: const ValueKey('recording-member-manage'),
+                leading: Icon(Icons.settings_outlined,
+                    size: 20, color: Theme.of(context).hintColor),
+                title: Text(
+                  l10n.memberManageTitle,
+                  style: TextStyle(
+                      fontSize: 15,
+                      color: Theme.of(context).colorScheme.onSurface),
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => const MemberManagePage()),
+                ),
+              ),
             ]),
           );
         },
@@ -64,20 +90,21 @@ Future<MemberPick?> showMemberPicker(
 }
 
 class _MemberDot extends StatelessWidget {
-  const _MemberDot({this.color});
+  const _MemberDot({this.member});
 
-  final int? color;
+  /// 传 null 表示「本人」记录缺失，用主题色淡底占位。
+  final Member? member;
 
   @override
   Widget build(BuildContext context) {
     final seed = Theme.of(context).colorScheme.primary;
+    final dot = member == null
+        ? seed.withValues(alpha: .18)
+        : memberDotColor(member!, fallback: seed);
     return Container(
       width: 22,
       height: 22,
-      decoration: BoxDecoration(
-        color: color != null ? Color(color!) : seed.withValues(alpha: .18),
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
     );
   }
 }

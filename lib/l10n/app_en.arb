@@ -3932,6 +3932,42 @@
   "reimbursementReceivedAmount": "Amount received",
   "memberTitle": "Paid by",
   "memberSelf": "Me",
+  "memberManageTitle": "Members",
+  "memberManageDesc": "Split household costs and see whose each expense is",
+  "memberAdd": "Add member",
+  "memberEdit": "Edit member",
+  "memberRename": "Rename",
+  "memberColor": "Color",
+  "memberNameHint": "Member name",
+  "memberNameDuplicate": "This name is already used",
+  "memberDeactivate": "Deactivate",
+  "memberActivate": "Activate",
+  "memberInactiveTag": "Inactive",
+  "memberInactiveHidden": "Hidden when recording",
+  "memberPublicTag": "Shared",
+  "memberCannotDeactivate": "Cannot deactivate",
+  "memberSelfProtected": "“Me” cannot be deactivated or deleted",
+  "memberTransactionCount": "{count} entries",
+  "@memberTransactionCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "memberDeleteTitle": "Delete member",
+  "memberDeleteBody": "Delete “{name}”? This cannot be undone.",
+  "@memberDeleteBody": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "memberDeleteBlocked": "Delete ({count} entries)",
+  "@memberDeleteBlocked": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "memberDeleteInUseHint": "This member has entries — deactivate it instead",
+  "memberReorderHint": "Drag the handle to reorder. Deactivated members are hidden when recording; past stats are kept.",
   "pendingTotal": "Total to reclaim",
   "pendingSummaryTemplate": "{count} items · oldest {days} days ago",
   "@pendingSummaryTemplate": {

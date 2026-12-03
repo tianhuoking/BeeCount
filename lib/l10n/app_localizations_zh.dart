@@ -7911,6 +7911,75 @@ class AppLocalizationsZh extends AppLocalizations {
   String get memberSelf => '本人';
 
   @override
+  String get memberManageTitle => '成员管理';
+
+  @override
+  String get memberManageDesc => '分摊家庭开销，看清每笔算谁的';
+
+  @override
+  String get memberAdd => '新增成员';
+
+  @override
+  String get memberEdit => '编辑成员';
+
+  @override
+  String get memberRename => '重命名';
+
+  @override
+  String get memberColor => '颜色';
+
+  @override
+  String get memberNameHint => '成员名称';
+
+  @override
+  String get memberNameDuplicate => '已有同名成员';
+
+  @override
+  String get memberDeactivate => '停用';
+
+  @override
+  String get memberActivate => '启用';
+
+  @override
+  String get memberInactiveTag => '已停用';
+
+  @override
+  String get memberInactiveHidden => '记账页不显示';
+
+  @override
+  String get memberPublicTag => '公共';
+
+  @override
+  String get memberCannotDeactivate => '不可停用';
+
+  @override
+  String get memberSelfProtected => '「本人」不可停用、不可删除';
+
+  @override
+  String memberTransactionCount(Object count) {
+    return '$count 笔';
+  }
+
+  @override
+  String get memberDeleteTitle => '删除成员';
+
+  @override
+  String memberDeleteBody(Object name) {
+    return '删除「$name」？该成员没有交易记录，删除后不可恢复。';
+  }
+
+  @override
+  String memberDeleteBlocked(Object count) {
+    return '删除（已有 $count 笔记录）';
+  }
+
+  @override
+  String get memberDeleteInUseHint => '该成员仍有记录，请改为停用';
+
+  @override
+  String get memberReorderHint => '拖动手柄调整顺序；停用的成员不再出现在记账页，历史统计保留。';
+
+  @override
   String get pendingTotal => '待收回合计';
 
   @override
@@ -18786,6 +18855,75 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get memberSelf => '本人';
+
+  @override
+  String get memberManageTitle => '成員管理';
+
+  @override
+  String get memberManageDesc => '分攤家庭開銷，看清每筆算誰的';
+
+  @override
+  String get memberAdd => '新增成員';
+
+  @override
+  String get memberEdit => '編輯成員';
+
+  @override
+  String get memberRename => '重新命名';
+
+  @override
+  String get memberColor => '顏色';
+
+  @override
+  String get memberNameHint => '成員名稱';
+
+  @override
+  String get memberNameDuplicate => '已有同名成員';
+
+  @override
+  String get memberDeactivate => '停用';
+
+  @override
+  String get memberActivate => '啟用';
+
+  @override
+  String get memberInactiveTag => '已停用';
+
+  @override
+  String get memberInactiveHidden => '記帳頁不顯示';
+
+  @override
+  String get memberPublicTag => '公共';
+
+  @override
+  String get memberCannotDeactivate => '不可停用';
+
+  @override
+  String get memberSelfProtected => '「本人」不可停用、不可刪除';
+
+  @override
+  String memberTransactionCount(Object count) {
+    return '$count 筆';
+  }
+
+  @override
+  String get memberDeleteTitle => '刪除成員';
+
+  @override
+  String memberDeleteBody(Object name) {
+    return '刪除「$name」？該成員沒有交易記錄，刪除後無法復原。';
+  }
+
+  @override
+  String memberDeleteBlocked(Object count) {
+    return '刪除（已有 $count 筆記錄）';
+  }
+
+  @override
+  String get memberDeleteInUseHint => '該成員仍有記錄，請改為停用';
+
+  @override
+  String get memberReorderHint => '拖動手把調整順序；停用的成員不再出現在記帳頁，歷史統計保留。';
 
   @override
   String get pendingTotal => '待收回合計';

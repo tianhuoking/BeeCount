@@ -14944,6 +14944,132 @@ abstract class AppLocalizations {
   /// **'Me'**
   String get memberSelf;
 
+  /// No description provided for @memberManageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get memberManageTitle;
+
+  /// No description provided for @memberManageDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Split household costs and see whose each expense is'**
+  String get memberManageDesc;
+
+  /// No description provided for @memberAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add member'**
+  String get memberAdd;
+
+  /// No description provided for @memberEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit member'**
+  String get memberEdit;
+
+  /// No description provided for @memberRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get memberRename;
+
+  /// No description provided for @memberColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get memberColor;
+
+  /// No description provided for @memberNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Member name'**
+  String get memberNameHint;
+
+  /// No description provided for @memberNameDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is already used'**
+  String get memberNameDuplicate;
+
+  /// No description provided for @memberDeactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate'**
+  String get memberDeactivate;
+
+  /// No description provided for @memberActivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get memberActivate;
+
+  /// No description provided for @memberInactiveTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive'**
+  String get memberInactiveTag;
+
+  /// No description provided for @memberInactiveHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden when recording'**
+  String get memberInactiveHidden;
+
+  /// No description provided for @memberPublicTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared'**
+  String get memberPublicTag;
+
+  /// No description provided for @memberCannotDeactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot deactivate'**
+  String get memberCannotDeactivate;
+
+  /// No description provided for @memberSelfProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'“Me” cannot be deactivated or deleted'**
+  String get memberSelfProtected;
+
+  /// No description provided for @memberTransactionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries'**
+  String memberTransactionCount(Object count);
+
+  /// No description provided for @memberDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete member'**
+  String get memberDeleteTitle;
+
+  /// No description provided for @memberDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”? This cannot be undone.'**
+  String memberDeleteBody(Object name);
+
+  /// No description provided for @memberDeleteBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete ({count} entries)'**
+  String memberDeleteBlocked(Object count);
+
+  /// No description provided for @memberDeleteInUseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This member has entries — deactivate it instead'**
+  String get memberDeleteInUseHint;
+
+  /// No description provided for @memberReorderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the handle to reorder. Deactivated members are hidden when recording; past stats are kept.'**
+  String get memberReorderHint;
+
   /// No description provided for @pendingTotal.
   ///
   /// In en, this message translates to:

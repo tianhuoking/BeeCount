@@ -113,6 +113,29 @@ void main() {
       expect(await repo.getMemberById(id), isNotNull);
     });
 
+    test('本人计数把未指定承担人（NULL）的交易算进来', () async {
+      final self = (await repo.getSelfMember())!;
+      await db.customStatement(
+          "INSERT INTO ledgers (id, name, currency) VALUES (1, 'L', 'CNY')");
+      await db.into(db.transactions).insert(TransactionsCompanion.insert(
+            ledgerId: 1,
+            type: 'expense',
+            amount: 10.0,
+          ));
+      await db.into(db.transactions).insert(TransactionsCompanion.insert(
+            ledgerId: 1,
+            type: 'expense',
+            amount: 20.0,
+            memberId: Value(self.id),
+          ));
+
+      // 本人口径 = 显式挂本人 + 未指定（NULL 即本人）
+      expect(await repo.countTransactionsForMember(self.id), 2);
+      // 其他成员只算显式挂载的
+      final other = await repo.createMember(name: '同事');
+      expect(await repo.countTransactionsForMember(other), 0);
+    });
+
     test('停用后不出现在选择器范围,但仍保留在历史名单', () async {
       final id = await repo.createMember(name: '邻居');
       await repo.setMemberActive(id, isActive: false);

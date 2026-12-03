@@ -8253,6 +8253,75 @@ class AppLocalizationsRu extends AppLocalizations {
   String get memberSelf => 'Me';
 
   @override
+  String get memberManageTitle => 'Members';
+
+  @override
+  String get memberManageDesc => 'Split household costs and see whose each expense is';
+
+  @override
+  String get memberAdd => 'Add member';
+
+  @override
+  String get memberEdit => 'Edit member';
+
+  @override
+  String get memberRename => 'Rename';
+
+  @override
+  String get memberColor => 'Color';
+
+  @override
+  String get memberNameHint => 'Member name';
+
+  @override
+  String get memberNameDuplicate => 'This name is already used';
+
+  @override
+  String get memberDeactivate => 'Deactivate';
+
+  @override
+  String get memberActivate => 'Activate';
+
+  @override
+  String get memberInactiveTag => 'Inactive';
+
+  @override
+  String get memberInactiveHidden => 'Hidden when recording';
+
+  @override
+  String get memberPublicTag => 'Shared';
+
+  @override
+  String get memberCannotDeactivate => 'Cannot deactivate';
+
+  @override
+  String get memberSelfProtected => '“Me” cannot be deactivated or deleted';
+
+  @override
+  String memberTransactionCount(Object count) {
+    return '$count entries';
+  }
+
+  @override
+  String get memberDeleteTitle => 'Delete member';
+
+  @override
+  String memberDeleteBody(Object name) {
+    return 'Delete “$name”? This cannot be undone.';
+  }
+
+  @override
+  String memberDeleteBlocked(Object count) {
+    return 'Delete ($count entries)';
+  }
+
+  @override
+  String get memberDeleteInUseHint => 'This member has entries — deactivate it instead';
+
+  @override
+  String get memberReorderHint => 'Drag the handle to reorder. Deactivated members are hidden when recording; past stats are kept.';
+
+  @override
   String get pendingTotal => 'Total to reclaim';
 
   @override

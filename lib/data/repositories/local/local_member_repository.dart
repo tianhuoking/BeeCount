@@ -162,8 +162,15 @@ class LocalMemberRepository implements MemberRepository {
 
   @override
   Future<int> countTransactionsForMember(int memberId) async {
+    // 「NULL 即本人」：本人口径要把未指定承担人的存量交易算进来，
+    // 否则管理页会显示「本人 0 笔」而统计里却有钱。
+    final member = await getMemberById(memberId);
+    final includeUnassigned = member?.isSelf ?? false;
     final row = await db.customSelect(
-      'SELECT COUNT(*) AS c FROM transactions WHERE member_id = ?',
+      includeUnassigned
+          ? 'SELECT COUNT(*) AS c FROM transactions '
+              'WHERE member_id = ? OR member_id IS NULL'
+          : 'SELECT COUNT(*) AS c FROM transactions WHERE member_id = ?',
       variables: [d.Variable.withInt(memberId)],
       readsFrom: {db.transactions},
     ).getSingle();

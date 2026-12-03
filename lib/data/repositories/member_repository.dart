@@ -59,7 +59,10 @@ abstract class MemberRepository {
   /// 成员名是否重复([excludeId] 用于改名时排除自己)。
   Future<bool> isMemberNameDuplicate({required String name, int? excludeId});
 
-  /// 被多少笔交易引用(删除前占用判断 + 成员管理页提示)。
+  /// 该成员名下被多少笔交易引用(删除前占用判断 + 成员管理页提示)。
+  ///
+  /// 「本人」返回的口径包含 `member_id IS NULL` 的存量交易(NULL 即本人);
+  /// 其他成员只统计显式挂载的笔数。
   Future<int> countTransactionsForMember(int memberId);
 
   // ============================================

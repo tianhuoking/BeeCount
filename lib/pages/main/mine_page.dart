@@ -18,6 +18,7 @@ import '../settings/appearance_settings_page.dart';
 import '../settings/smart_billing_page.dart';
 import '../settings/automation_page.dart';
 import '../settings/about_page.dart';
+import '../members/member_manage_page.dart';
 import '../report/annual_report_page.dart';
 import '../donation/donation_page.dart';
 
@@ -80,6 +81,8 @@ class MinePage extends ConsumerWidget {
                 group(l.v4MineFeaturesGroup, [
                   row(l.smartBilling, l.smartBillingDesc, 'Sparkles',
                       () => open(const SmartBillingPage())),
+                  row(l.memberManageTitle, l.memberManageDesc, 'Users',
+                      () => open(const MemberManagePage())),
                   row(l.dataManagement, l.dataManagementDesc, 'Database',
                       () => open(const DataManagementPage())),
                   row(l.automation, l.automationDesc, 'Clock',
