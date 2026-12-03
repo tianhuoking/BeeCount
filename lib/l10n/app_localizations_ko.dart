@@ -7917,6 +7917,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reimbursementReceivedAmount => 'Amount received';
 
   @override
+  String get memberTitle => 'Paid by';
+
+  @override
+  String get memberSelf => 'Me';
+
+  @override
   String get pendingTotal => 'Total to reclaim';
 
   @override

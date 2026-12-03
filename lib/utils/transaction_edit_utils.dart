@@ -164,6 +164,8 @@ class TransactionEditUtils {
                   initialReimbursementStatus:
                       transaction.reimbursementStatus,
                   initialReimbursedAmount: transaction.reimbursedAmount,
+                  // 承担方回显（null = 本人）
+                  initialMemberId: transaction.memberId,
                   // v30 多币种:编辑外币交易时汇率行按隐含汇率回显
                   initialCurrencyCode: transaction.currencyCode,
                   initialNativeAmount: transaction.nativeAmount,

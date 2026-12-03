@@ -14932,6 +14932,18 @@ abstract class AppLocalizations {
   /// **'Amount received'**
   String get reimbursementReceivedAmount;
 
+  /// No description provided for @memberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by'**
+  String get memberTitle;
+
+  /// No description provided for @memberSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Me'**
+  String get memberSelf;
+
   /// No description provided for @pendingTotal.
   ///
   /// In en, this message translates to:

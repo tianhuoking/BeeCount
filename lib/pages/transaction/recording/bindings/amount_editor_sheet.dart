@@ -20,6 +20,8 @@ import '../../../../services/data/note_history_service.dart';
 import '../../../../models/note_history.dart';
 import '../../../../services/attachment_service.dart';
 import '../../../../providers.dart';
+import '../../../../providers/member_providers.dart';
+import '../../../members/member_picker_sheet.dart';
 import '../../../../utils/ui_scale_extensions.dart';
 import '../../../../utils/currencies.dart';
 import '../../../../utils/account_type_utils.dart';
@@ -264,6 +266,8 @@ typedef AmountEditorResult = ({
   // 到账/部分到账由报销模块另行改写。
   int reimbursementStatus,
   double reimbursedAmount,
+  // 承担方成员：null = 本人（库存 NULL）。
+  int? memberId,
 });
 
 class AmountEditorSheet extends ConsumerStatefulWidget {
@@ -295,6 +299,8 @@ class AmountEditorSheet extends ConsumerStatefulWidget {
   final int initialReimbursementStatus;
   /// v39 已收回金额回显；"已报销"且未登记到账时等于支出金额。
   final double initialReimbursedAmount;
+  /// 承担方回显：null = 本人（与库存 NULL 语义一致）。
+  final int? initialMemberId;
   // v30 编辑模式回显:该笔的原币种与折算快照(用于推隐含汇率,只改备注时
   // 折算基准不漂移,.docs/multi-currency-ledger 01 §4.2)。
   final String? initialCurrencyCode;
@@ -331,6 +337,7 @@ class AmountEditorSheet extends ConsumerStatefulWidget {
     this.initialExcludeFromBudget = false,
     this.initialReimbursementStatus = 0,
     this.initialReimbursedAmount = 0,
+    this.initialMemberId,
     this.initialCurrencyCode,
     this.initialNativeAmount,
     this.fixedCurrencyCode,
@@ -406,6 +413,9 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
   int _reimbursementStatus = 0;
   double _reimbursedAmount = 0;
 
+  // 承担方成员：null = 本人（库存 NULL），仅支出可见。
+  int? _memberId;
+
   // v30 交易级多币种(L7 自动探测 + L12 无账户手选)
   String? _pickedCurrency; // 无账户时手选的币种;null = 本位币
   String? _selectedAccountCurrency; // 所选账户的币种(异步查,null = 未选/未知)
@@ -422,6 +432,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
     _excludeFromBudget = widget.initialExcludeFromBudget;
     _reimbursementStatus = widget.initialReimbursementStatus;
     _reimbursedAmount = widget.initialReimbursedAmount;
+    _memberId = widget.initialMemberId;
     _selectedAccountId = widget.initialAccountId;
     _selectedTagIds = List.from(widget.initialTagIds ?? []);
     _pickedCurrency = widget.initialCurrencyCode?.toUpperCase();
@@ -833,6 +844,8 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
             : (_reimbursementStatus == 2
                 ? (_reimbursedAmount > 0 ? _reimbursedAmount : total.abs())
                 : 0),
+        // 承担方只对支出有意义；选「本人」时写 NULL。
+        memberId: widget.transactionKind == 'expense' ? _memberId : null,
       ));
     } catch (_) {
       if (mounted) {
@@ -1347,7 +1360,7 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
           noteExpanded: noteExpanded,
           denseProps: true,
           extraRows: widget.transactionKind == 'expense'
-              ? [_buildReimbursementControl()]
+              ? [_buildReimbursementControl(), _buildMemberControl()]
               : const [],
           noteToggle: compact
               ? RecordingNoteToggle(
@@ -1477,6 +1490,36 @@ class AmountEditorSheetState extends ConsumerState<AmountEditorSheet> {
       fontSize: 12,
       icon: const BeeLineIcon('ReceiptText', size: 18),
     );
+  }
+
+  /// 卡片布局下的承担方入口：与报销三态同构（图标 + 当前成员 + 下拉箭头），
+  /// 排在属性行第五项。选择结果写回 [_memberId]，提交时落库。
+  Widget _buildMemberControl() {
+    final l10n = AppLocalizations.of(context);
+    final self = ref.watch(selfMemberProvider);
+    final all = ref.watch(allMembersProvider).valueOrNull ?? const <Member>[];
+    String label = self?.name ?? l10n.memberSelf;
+    if (_memberId != null) {
+      for (final member in all) {
+        if (member.id == _memberId) {
+          label = member.name;
+          break;
+        }
+      }
+    }
+    return RecordingAccountControl(
+      key: const ValueKey('recording-member'),
+      label: label,
+      onTap: _pickMember,
+      fontSize: 12,
+      icon: const BeeLineIcon('Users', size: 18),
+    );
+  }
+
+  Future<void> _pickMember() async {
+    final pick = await showMemberPicker(context, selectedMemberId: _memberId);
+    if (pick == null || !mounted) return;
+    setState(() => _memberId = pick.memberId);
   }
 
   /// 报销三态弹窗：与账户选择同一个 showBeeSheet，单选项 + 当前项打勾。

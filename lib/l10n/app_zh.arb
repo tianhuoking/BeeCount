@@ -3667,6 +3667,8 @@
   "reimbursementDone": "已报销",
   "reimbursementAdvancePending": "垫付待报销",
   "reimbursementReceivedAmount": "已收金额",
+  "memberTitle": "承担人",
+  "memberSelf": "本人",
   "pendingTotal": "待收回合计",
   "pendingSummaryTemplate": "{count} 笔 · 最早垫付 {days} 天前",
   "@pendingSummaryTemplate": {

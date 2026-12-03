@@ -3930,6 +3930,8 @@
   "reimbursementDone": "Reimbursed",
   "reimbursementAdvancePending": "Advances awaiting reimbursement",
   "reimbursementReceivedAmount": "Amount received",
+  "memberTitle": "Paid by",
+  "memberSelf": "Me",
   "pendingTotal": "Total to reclaim",
   "pendingSummaryTemplate": "{count} items · oldest {days} days ago",
   "@pendingSummaryTemplate": {

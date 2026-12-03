@@ -7905,6 +7905,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reimbursementReceivedAmount => '已收金额';
 
   @override
+  String get memberTitle => '承担人';
+
+  @override
+  String get memberSelf => '本人';
+
+  @override
   String get pendingTotal => '待收回合计';
 
   @override
@@ -18774,6 +18780,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get reimbursementReceivedAmount => '已收金額';
+
+  @override
+  String get memberTitle => '承擔人';
+
+  @override
+  String get memberSelf => '本人';
 
   @override
   String get pendingTotal => '待收回合計';

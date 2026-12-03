@@ -74,6 +74,8 @@ Future<void> persistRecordingDraft(
         nativeAmount: res.nativeAmount,
         reimbursementStatus: res.reimbursementStatus,
         reimbursedAmount: res.reimbursedAmount,
+        // 显式写 Value：用户把承担人改回「本人」时要落 NULL，不能留旧值。
+        memberId: d.Value<int?>(res.memberId),
       );
       // 共享账本:本地 lastEditedByUserId 立即回填,UI 头像组直接展示
       // 当前 user 为编辑人(否则要等 server 下次 pull 才回来)
@@ -98,6 +100,7 @@ Future<void> persistRecordingDraft(
       nativeAmount: res.nativeAmount,
       reimbursementStatus: res.reimbursementStatus,
       reimbursedAmount: res.reimbursedAmount,
+      memberId: res.memberId,
     );
     onCreated(transactionId);
     // 共享账本:新建本地 tx 也回填创建人 + 编辑人(同一个 user)

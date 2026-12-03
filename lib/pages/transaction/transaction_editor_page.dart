@@ -36,6 +36,8 @@ class TransactionEditorPage extends ConsumerStatefulWidget {
   /// v39 报销三态回显(0/1/2)，仅支出可见。
   final int initialReimbursementStatus;
   final double initialReimbursedAmount;
+  /// 承担方回显：null = 本人。
+  final int? initialMemberId;
   // v30 多币种编辑回显(推隐含汇率用)
   final String? initialCurrencyCode;
   final double? initialNativeAmount;
@@ -57,6 +59,7 @@ class TransactionEditorPage extends ConsumerStatefulWidget {
     this.initialExcludeFromBudget = false,
     this.initialReimbursementStatus = 0,
     this.initialReimbursedAmount = 0,
+    this.initialMemberId,
     this.initialCurrencyCode,
     this.initialNativeAmount,
   });
@@ -87,6 +90,8 @@ class TransactionEditorPage extends ConsumerStatefulWidget {
         initialExcludeFromStats: source.excludeFromStats,
         initialExcludeFromBudget: source.excludeFromBudget,
         // 复制为新账默认"非报销"：沿用已报销会让副本直接不进统计。
+        // 承担人沿用原笔（与标签一致，便于"同一笔再记一次"）。
+        initialMemberId: source.memberId,
         initialCurrencyCode: source.currencyCode,
         initialNativeAmount: source.nativeAmount,
       );
@@ -316,6 +321,9 @@ class _TransactionEditorPageState extends ConsumerState<TransactionEditorPage> {
                                 initialReimbursedAmount: _cardReset
                                     ? 0
                                     : widget.initialReimbursedAmount,
+                                initialMemberId: _cardReset
+                                    ? null
+                                    : widget.initialMemberId,
                                 initialCurrencyCode: _cardReset
                                     ? null
                                     : widget.initialCurrencyCode,

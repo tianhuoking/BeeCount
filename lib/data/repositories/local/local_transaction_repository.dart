@@ -520,6 +520,7 @@ class LocalTransactionRepository implements TransactionRepository {
     double? nativeAmount,
     int reimbursementStatus = 0,
     double reimbursedAmount = 0,
+    int? memberId,
   }) async {
     // v30:子仓收「已定值」直写;带折算的兜底(查账户/汇率)在聚合
     // LocalRepository 包装层(子仓拿不到汇率)。
@@ -543,6 +544,7 @@ class LocalTransactionRepository implements TransactionRepository {
           nativeAmount: d.Value(nativeAmount),
           reimbursementStatus: d.Value(reimbursementStatus),
           reimbursedAmount: d.Value(reimbursedAmount),
+          memberId: d.Value(memberId),
         ));
   }
 
@@ -663,6 +665,7 @@ class LocalTransactionRepository implements TransactionRepository {
     double? nativeAmount,
     int? reimbursementStatus,
     double? reimbursedAmount,
+    dynamic memberId,
   }) async {
     // 处理 accountId 参数
     final d.Value<int?> accountIdValue;
@@ -672,6 +675,16 @@ class LocalTransactionRepository implements TransactionRepository {
       accountIdValue = accountId;
     } else {
       accountIdValue = d.Value(accountId as int?);
+    }
+
+    // 处理 memberId 参数：null = 不改动（保持原有承担方）。
+    final d.Value<int?> memberIdValue;
+    if (memberId == null) {
+      memberIdValue = const d.Value.absent();
+    } else if (memberId is d.Value<int?>) {
+      memberIdValue = memberId;
+    } else {
+      memberIdValue = d.Value(memberId as int?);
     }
 
     await (db.update(db.transactions)..where((t) => t.id.equals(id))).write(
@@ -706,6 +719,7 @@ class LocalTransactionRepository implements TransactionRepository {
         reimbursedAmount: reimbursedAmount == null
             ? const d.Value.absent()
             : d.Value(reimbursedAmount),
+        memberId: memberIdValue,
       ),
     );
   }

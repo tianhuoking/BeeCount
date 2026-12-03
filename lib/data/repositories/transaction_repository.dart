@@ -224,6 +224,8 @@ abstract class TransactionRepository {
     // v39 报销：仅支出有效，0=非报销 1=报销中 2=已报销。
     int reimbursementStatus = 0,
     double reimbursedAmount = 0,
+    // 承担方成员：NULL 即「本人」（与 v38 存量数据同一语义）。
+    int? memberId,
   });
 
   /// 批量新增交易，单事务内插入，返回插入条数。
@@ -284,6 +286,9 @@ abstract class TransactionRepository {
     // v39 报销：null=不改动既有值。
     int? reimbursementStatus,
     double? reimbursedAmount,
+    // 承担方成员：与 [accountId] 同约定 —— null=不改动，传 `Value<int?>(null)`
+    // 才显式清空为「本人」。
+    dynamic memberId,
   });
 
   /// 删除交易
