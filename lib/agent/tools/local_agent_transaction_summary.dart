@@ -3,6 +3,7 @@ import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' as d;
 
 import '../../data/db.dart';
+import '../../utils/member_scope.dart';
 import '../../utils/month_range.dart';
 import 'ledger_query_snapshot.dart';
 
@@ -14,6 +15,18 @@ final class LocalAgentTransactionSummaryDataSource {
   static const _canonicalTypes = <String>['income', 'expense', 'transfer'];
 
   final BeeDatabase _database;
+
+  /// 「本人」成员 id。聚合 SQL 里以整数字面量注入（这些查询的 WHERE 段用裸
+  /// `?` 自动编号，追加绑定变量会打乱编号），所以入口处一次性加载。
+  /// 缺失时为 -1：`= -1` 永不命中，`member_id IS NULL` 分支仍计入存量数据。
+  int _selfMemberId = -1;
+
+  Future<void> _loadSelfMemberId() async {
+    final row = await (_database.select(_database.members)
+          ..where((m) => m.isSelf.equals(true)))
+        .getSingleOrNull();
+    _selfMemberId = row?.id ?? -1;
+  }
 
   Future<Map<String, Object?>> summarizeTransactions({
     required int ledgerId,
@@ -36,6 +49,7 @@ final class LocalAgentTransactionSummaryDataSource {
       for (final type in _canonicalTypes)
         if (types.contains(type)) type,
     ];
+    await _loadSelfMemberId();
     final ledger = await (_database.select(_database.ledgers)
           ..where((row) => row.id.equals(ledgerId)))
         .getSingleOrNull();
@@ -61,7 +75,8 @@ final class LocalAgentTransactionSummaryDataSource {
         t.type AS type,
         COUNT(*) AS transaction_count,
         COALESCE(SUM(
-          CASE WHEN t.type = 'expense' THEN
+          CASE WHEN t.type = 'expense'
+            AND ${personalExpenseSqlLiteralCondition(_selfMemberId, column: 't.member_id')} THEN
             CASE t.reimbursement_status
               WHEN 1 THEN 0
               WHEN 2 THEN MAX(0, ABS(COALESCE(t.native_amount, t.amount)) - COALESCE(t.reimbursed_amount, 0))
@@ -240,7 +255,8 @@ final class LocalAgentTransactionSummaryDataSource {
         t.type AS type,
         COUNT(*) AS transaction_count,
         COALESCE(SUM(
-          CASE WHEN t.type = 'expense' THEN
+          CASE WHEN t.type = 'expense'
+            AND ${personalExpenseSqlLiteralCondition(_selfMemberId, column: 't.member_id')} THEN
             CASE t.reimbursement_status
               WHEN 1 THEN 0
               WHEN 2 THEN MAX(0, ABS(COALESCE(t.native_amount, t.amount)) - COALESCE(t.reimbursed_amount, 0))
@@ -319,7 +335,8 @@ final class LocalAgentTransactionSummaryDataSource {
         t.type AS type,
         COUNT(*) AS transaction_count,
         COALESCE(SUM(
-          CASE WHEN t.type = 'expense' THEN
+          CASE WHEN t.type = 'expense'
+            AND ${personalExpenseSqlLiteralCondition(_selfMemberId, column: 't.member_id')} THEN
             CASE t.reimbursement_status
               WHEN 1 THEN 0
               WHEN 2 THEN MAX(0, ABS(COALESCE(t.native_amount, t.amount)) - COALESCE(t.reimbursed_amount, 0))
@@ -353,7 +370,8 @@ final class LocalAgentTransactionSummaryDataSource {
         t.type AS type,
         COUNT(*) AS transaction_count,
         COALESCE(SUM(
-          CASE WHEN t.type = 'expense' THEN
+          CASE WHEN t.type = 'expense'
+            AND ${personalExpenseSqlLiteralCondition(_selfMemberId, column: 't.member_id')} THEN
             CASE t.reimbursement_status
               WHEN 1 THEN 0
               WHEN 2 THEN MAX(0, ABS(COALESCE(t.native_amount, t.amount)) - COALESCE(t.reimbursed_amount, 0))
@@ -464,7 +482,8 @@ final class LocalAgentTransactionSummaryDataSource {
         t.type AS type,
         COUNT(*) AS transaction_count,
         COALESCE(SUM(
-          CASE WHEN t.type = 'expense' THEN
+          CASE WHEN t.type = 'expense'
+            AND ${personalExpenseSqlLiteralCondition(_selfMemberId, column: 't.member_id')} THEN
             CASE t.reimbursement_status
               WHEN 1 THEN 0
               WHEN 2 THEN MAX(0, ABS(COALESCE(t.native_amount, t.amount)) - COALESCE(t.reimbursed_amount, 0))
@@ -871,7 +890,8 @@ final class LocalAgentTransactionSummaryDataSource {
         t.type AS type,
         COUNT(*) AS transaction_count,
         COALESCE(SUM(
-          CASE WHEN t.type = 'expense' THEN
+          CASE WHEN t.type = 'expense'
+            AND ${personalExpenseSqlLiteralCondition(_selfMemberId, column: 't.member_id')} THEN
             CASE t.reimbursement_status
               WHEN 1 THEN 0
               WHEN 2 THEN MAX(0, ABS(COALESCE(t.native_amount, t.amount)) - COALESCE(t.reimbursed_amount, 0))
@@ -903,7 +923,8 @@ final class LocalAgentTransactionSummaryDataSource {
         t.type AS type,
         COUNT(*) AS transaction_count,
         COALESCE(SUM(
-          CASE WHEN t.type = 'expense' THEN
+          CASE WHEN t.type = 'expense'
+            AND ${personalExpenseSqlLiteralCondition(_selfMemberId, column: 't.member_id')} THEN
             CASE t.reimbursement_status
               WHEN 1 THEN 0
               WHEN 2 THEN MAX(0, ABS(COALESCE(t.native_amount, t.amount)) - COALESCE(t.reimbursed_amount, 0))

@@ -1,0 +1,93 @@
+import '../data/db.dart';
+import 'reimbursement_amounts.dart';
+
+/// 成员（承担方）统计口径。
+///
+/// 规则只有一条:**只有「本人」承担（或未指定，即 `member_id` 为 NULL）的支出
+/// 才算个人支出**。家庭公共与他人承担一律排除；收入与转账不受成员维度影响。
+///
+/// 与报销净额是两层过滤:本层回答"这笔记不记在我头上",金额多少由
+/// [personalExpenseAmount] 决定。两层叠加不重复扣减（报销中 → 0,再被成员
+/// 排除仍是 0）。
+sealed class MemberScope {
+  const MemberScope();
+
+  /// 该笔交易是否落在本范围内。
+  bool includes(Transaction t);
+
+  /// 全部成员合计:图表页「全部」筛选、成员统计页的总额行。
+  ///
+  /// 注意这与 [personal] 是两回事 —— 「全部」包含他人承担的支出,
+  /// 「个人」排除;不能用传 null 来表达这个区别。
+  static const MemberScope all = AllMembersScope();
+
+  /// 个人口径:未指定承担人（NULL）或承担人是「本人」。
+  static MemberScope personal(int? selfMemberId) =>
+      PersonalMemberScope(selfMemberId);
+
+  /// 指定某个成员。需同时给 [selfMemberId],用于把 NULL 归到本人名下。
+  static MemberScope member(int memberId, {required int? selfMemberId}) =>
+      SpecificMemberScope(memberId, selfMemberId);
+}
+
+class AllMembersScope extends MemberScope {
+  const AllMembersScope();
+
+  @override
+  bool includes(Transaction t) => true;
+}
+
+class PersonalMemberScope extends MemberScope {
+  const PersonalMemberScope(this.selfMemberId);
+
+  /// 「本人」成员 id。库内缺失时为 null,此时只认 NULL 归属。
+  final int? selfMemberId;
+
+  @override
+  bool includes(Transaction t) {
+    // 成员维度只作用于支出:收入/转账口径不受影响。
+    if (t.type != 'expense') return true;
+    final id = t.memberId;
+    if (id == null) return true;
+    return selfMemberId != null && id == selfMemberId;
+  }
+}
+
+class SpecificMemberScope extends MemberScope {
+  const SpecificMemberScope(this.memberId, this.selfMemberId);
+
+  final int memberId;
+  final int? selfMemberId;
+
+  @override
+  bool includes(Transaction t) {
+    if (t.type != 'expense') return false;
+    final id = t.memberId;
+    if (id == null) return selfMemberId != null && memberId == selfMemberId;
+    return id == memberId;
+  }
+}
+
+/// 该笔计入本范围的支出金额。
+///
+/// 范围内 → 报销净额口径（[personalExpenseAmount]）；范围外 → 0。
+/// 统计、预算、图表、AI 汇总的支出数字都必须走这里。
+double scopedExpense(Transaction t, MemberScope scope) =>
+    scope.includes(t) ? personalExpenseAmount(t) : 0;
+
+/// SQL 聚合里判定"这笔支出算个人"的条件片段。
+///
+/// [param] 是绑定变量占位符（如 `?4`），值应为本人成员 id，库内缺失时传 -1
+/// （`member_id IS NULL` 分支仍保证存量数据被计入）。
+/// [column] 允许带表别名，如 `t.member_id`。
+String personalExpenseSqlCondition(String param, {String column = 'member_id'}) =>
+    '($column IS NULL OR $column = $param)';
+
+/// 同上，但把本人 id 作为**整数字面量**直接拼进 SQL。
+///
+/// 用于不便追加绑定变量的场景（例如 AI 查询里 WHERE 段用裸 `?` 自动编号，
+/// 新插一个占位符会打乱编号）。[selfMemberId] 必须是数据库取出的 int，
+/// 缺失时传 -1：`= -1` 永不命中，`IS NULL` 分支仍保证存量数据被计入。
+String personalExpenseSqlLiteralCondition(int selfMemberId,
+        {String column = 'member_id'}) =>
+    '($column IS NULL OR $column = $selfMemberId)';
