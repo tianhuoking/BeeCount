@@ -27,3 +27,7 @@ Color memberDotColor(Member member, {required Color fallback}) {
   if (member.id <= 0) return fallback;
   return Color(kMemberPalette[(member.id - 1) % kMemberPalette.length]);
 }
+
+/// 「家庭公共」没有专门字段，按约定名识别（改名后不再显示公共标签）。
+bool isPublicMember(Member? member) => member?.name == '家庭公共';
+

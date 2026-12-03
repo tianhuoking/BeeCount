@@ -2497,6 +2497,19 @@ class LocalRepository extends BaseRepository {
       );
 
   @override
+  Future<List<({int? memberId, double expense, int count})>>
+      expenseByMemberInRange({
+    required int ledgerId,
+    required DateTime start,
+    required DateTime end,
+  }) =>
+      _statisticsRepo.expenseByMemberInRange(
+        ledgerId: ledgerId,
+        start: start,
+        end: end,
+      );
+
+  @override
   Future<double> advancePendingInRange({
     required int ledgerId,
     required DateTime start,

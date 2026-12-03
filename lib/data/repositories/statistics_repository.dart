@@ -84,6 +84,23 @@ abstract class StatisticsRepository {
     required int year,
   });
 
+  /// 按承担成员统计区间内支出（成员账单页）。
+  ///
+  /// 金额折算规则与 [totalsInRange] / [monthlyTotals] / [yearlyTotals]
+  /// 逐字一致（报销中记 0、已报销记 amount - reimbursed_amount），因此
+  /// 各成员金额之和必然等于同区间首页「本月支出」，页面无需再做对齐。
+  ///
+  /// [memberId] 为 null 表示该交易没有指定承担人（历史数据），页面按
+  /// 「本人」展示。只统计支出，收入不参与。
+  /// 返回按金额降序，金额为 0 的成员不在结果里。
+  Future<List<({int? memberId, double expense, int count})>>
+      expenseByMemberInRange({
+    required int ledgerId,
+    required DateTime start,
+    required DateTime end,
+  });
+
+
   /// 垫付待报销金额（仅 reimbursement_status=1 的支出，账本本位币口径）。
   ///
   /// 这部分既不计入支出也不计入收入，月报在支出下方单列展示。

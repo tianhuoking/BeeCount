@@ -428,6 +428,7 @@ void main() {
                     onTypeChanged: (_) {},
                     onAnnual: () {},
                     onShare: () {},
+                    onMemberBill: () {},
                     onRecalculate: (_) {})))));
     await t.pump();
     await t.tap(find.byKey(const ValueKey('column-average-label')));

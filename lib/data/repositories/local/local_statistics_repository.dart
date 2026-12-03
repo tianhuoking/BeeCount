@@ -448,6 +448,64 @@ class LocalStatisticsRepository implements StatisticsRepository {
     return (income, expense);
   }
 
+  @override
+  Future<List<({int? memberId, double expense, int count})>>
+      expenseByMemberInRange({
+    required int ledgerId,
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    // 折算规则与 totalsInRange / monthlyTotals / yearlyTotals 逐字一致：
+    // 报销中(1)记 0、已报销(2)记 amount - reimbursed_amount，其余记原始金额。
+    // 这样各成员金额之和必然等于同区间首页支出，页面侧无需再对齐数字。
+    final result = await db.customSelect(
+      '''
+      SELECT member_id AS member_id,
+        COALESCE(SUM(
+          CASE WHEN type = 'expense' THEN
+            CASE reimbursement_status
+              WHEN 1 THEN 0
+              WHEN 2 THEN MAX(0, COALESCE(native_amount, amount) - reimbursed_amount)
+              ELSE COALESCE(native_amount, amount)
+            END
+          ELSE 0 END), 0) AS expense,
+        -- 笔数只数真正有金额的笔，与金额同口径；报销中 / 全额已报销的
+        -- 交易贡献 0 元，若也算进来会出现「7 笔 ¥330」这种对不上的组合。
+        SUM(CASE WHEN type = 'expense' AND
+          (CASE reimbursement_status
+            WHEN 1 THEN 0
+            WHEN 2 THEN MAX(0, COALESCE(native_amount, amount) - reimbursed_amount)
+            ELSE COALESCE(native_amount, amount)
+          END) > 0
+          THEN 1 ELSE 0 END) AS cnt
+      FROM transactions
+      WHERE ledger_id = ?1 AND happened_at >= ?2 AND happened_at < ?3
+        AND exclude_from_stats = 0
+      GROUP BY member_id
+      ''',
+      variables: [
+        d.Variable<int>(ledgerId),
+        d.Variable<DateTime>(start),
+        d.Variable<DateTime>(end),
+      ],
+      readsFrom: {db.transactions},
+    ).get();
+
+    final out = <({int? memberId, double expense, int count})>[];
+    for (final row in result) {
+      final expense = (row.data['expense'] as num?)?.toDouble() ?? 0.0;
+      // 折算后净额为 0 的成员（全是报销中 / 全额已报销）不占一行。
+      if (expense <= 0) continue;
+      out.add((
+        memberId: row.data['member_id'] as int?,
+        expense: expense,
+        count: (row.data['cnt'] as num?)?.toInt() ?? 0,
+      ));
+    }
+    out.sort((a, b) => b.expense.compareTo(a.expense));
+    return out;
+  }
+
   /// 读取账本的自定义每月起始日(1-28);账本缺失或查询异常时按 1(自然月)降级
   /// —— watch 流经 Stream.fromFuture 包裹,这里抛错会让流永久进 error 态。
   Future<int> _monthStartDayOf(int ledgerId) async {

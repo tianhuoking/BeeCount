@@ -14932,6 +14932,60 @@ abstract class AppLocalizations {
   /// **'Amount received'**
   String get reimbursementReceivedAmount;
 
+  /// Entry and page title for the per-member expense breakdown
+  ///
+  /// In en, this message translates to:
+  /// **'Member Bill'**
+  String get memberBillTitle;
+
+  /// No description provided for @memberBillSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'See how much each member spent'**
+  String get memberBillSubtitle;
+
+  /// No description provided for @memberBillPeriodMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get memberBillPeriodMonth;
+
+  /// No description provided for @memberBillPeriodYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get memberBillPeriodYear;
+
+  /// No description provided for @memberBillPeriodAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get memberBillPeriodAll;
+
+  /// No description provided for @memberBillTotalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total expense'**
+  String get memberBillTotalLabel;
+
+  /// No description provided for @memberBillSpenderSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} members spent'**
+  String memberBillSpenderSummary(Object count);
+
+  /// No description provided for @memberBillEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No expense in this period'**
+  String get memberBillEmptyTitle;
+
+  /// No description provided for @memberBillEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an entry with a member and the breakdown shows up here'**
+  String get memberBillEmptyHint;
+
   /// No description provided for @memberTitle.
   ///
   /// In en, this message translates to:

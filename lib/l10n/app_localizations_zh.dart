@@ -7905,6 +7905,35 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reimbursementReceivedAmount => '已收金额';
 
   @override
+  String get memberBillTitle => '成员账单';
+
+  @override
+  String get memberBillSubtitle => '按成员查看各自的支出';
+
+  @override
+  String get memberBillPeriodMonth => '本月';
+
+  @override
+  String get memberBillPeriodYear => '今年';
+
+  @override
+  String get memberBillPeriodAll => '全部';
+
+  @override
+  String get memberBillTotalLabel => '支出合计';
+
+  @override
+  String memberBillSpenderSummary(Object count) {
+    return '$count 位成员有支出';
+  }
+
+  @override
+  String get memberBillEmptyTitle => '这段时间还没有支出';
+
+  @override
+  String get memberBillEmptyHint => '记一笔带承担人的支出后，这里会按成员列出金额';
+
+  @override
   String get memberTitle => '承担人';
 
   @override
@@ -18849,6 +18878,35 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get reimbursementReceivedAmount => '已收金額';
+
+  @override
+  String get memberBillTitle => '成員帳單';
+
+  @override
+  String get memberBillSubtitle => '按成員查看各自的支出';
+
+  @override
+  String get memberBillPeriodMonth => '本月';
+
+  @override
+  String get memberBillPeriodYear => '今年';
+
+  @override
+  String get memberBillPeriodAll => '全部';
+
+  @override
+  String get memberBillTotalLabel => '支出合計';
+
+  @override
+  String memberBillSpenderSummary(Object count) {
+    return '$count 位成員有支出';
+  }
+
+  @override
+  String get memberBillEmptyTitle => '這段時間還沒有支出';
+
+  @override
+  String get memberBillEmptyHint => '記一筆帶承擔人的支出後，這裡會按成員列出金額';
 
   @override
   String get memberTitle => '承擔人';

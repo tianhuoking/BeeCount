@@ -21,6 +21,7 @@ class AnalyticsContent extends ConsumerWidget {
       required this.onTypeChanged,
       required this.onAnnual,
       required this.onShare,
+      required this.onMemberBill,
       required this.onRecalculate,
       this.onPeriod,
       this.onPrevious,
@@ -30,7 +31,7 @@ class AnalyticsContent extends ConsumerWidget {
   final DateTime month;
   final ValueChanged<String> onTypeChanged;
   final ValueChanged<int> onRecalculate;
-  final VoidCallback onAnnual, onShare;
+  final VoidCallback onAnnual, onShare, onMemberBill;
   final VoidCallback? onPeriod, onPrevious, onNext;
 
   @override
@@ -285,6 +286,19 @@ class AnalyticsContent extends ConsumerWidget {
                     style: const TextStyle(fontSize: 10)),
                 trailing: const BeeLineIcon('ChevronRight', size: 14),
                 onTap: onAnnual),
+            Divider(
+                height: 1,
+                indent: 17,
+                endIndent: 17,
+                color: BeeCardTheme.of(context).divider),
+            ListTile(
+                leading: const BeeLineIcon('Users', size: 20),
+                title: Text(l.memberBillTitle,
+                    style: const TextStyle(fontSize: 12)),
+                subtitle: Text(l.memberBillSubtitle,
+                    style: const TextStyle(fontSize: 10)),
+                trailing: const BeeLineIcon('ChevronRight', size: 14),
+                onTap: onMemberBill),
             Divider(
                 height: 1,
                 indent: 17,

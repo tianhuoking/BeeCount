@@ -7917,6 +7917,35 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reimbursementReceivedAmount => 'Amount received';
 
   @override
+  String get memberBillTitle => 'Member Bill';
+
+  @override
+  String get memberBillSubtitle => 'See how much each member spent';
+
+  @override
+  String get memberBillPeriodMonth => 'This month';
+
+  @override
+  String get memberBillPeriodYear => 'This year';
+
+  @override
+  String get memberBillPeriodAll => 'All time';
+
+  @override
+  String get memberBillTotalLabel => 'Total expense';
+
+  @override
+  String memberBillSpenderSummary(Object count) {
+    return '$count members spent';
+  }
+
+  @override
+  String get memberBillEmptyTitle => 'No expense in this period';
+
+  @override
+  String get memberBillEmptyHint => 'Add an entry with a member and the breakdown shows up here';
+
+  @override
   String get memberTitle => 'Paid by';
 
   @override

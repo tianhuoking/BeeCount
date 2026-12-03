@@ -1,5 +1,6 @@
 import '../ai/ai_chat_page.dart';
 import '../report/annual_report_page.dart';
+import '../members/member_bill_page.dart';
 import 'package:beecount_ui/beecount_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -157,6 +158,10 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
                             builder: (_) =>
                                 AnnualReportPage(initialYear: month.year))),
                     onShare: _share,
+                    onMemberBill: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                            builder: (_) => const MemberBillPage())),
                     onPeriod: _scope == 'all' ? null : _showPeriodPicker,
                     onRecalculate: _runRecalcForeignTx,
                     onPrevious: isPaged ? () => _movePeriod(-1) : null,
