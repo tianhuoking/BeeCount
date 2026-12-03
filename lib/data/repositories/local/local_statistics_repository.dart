@@ -378,11 +378,11 @@ class LocalStatisticsRepository implements StatisticsRepository {
     final map = <DateTime, double>{};
     final scope = await _personalScope();
     for (final t in rows) {
-      if (!scope.includes(t)) continue;
+      final amount = scopedExpense(t, scope);
+      if (amount <= 0) continue;
       final dt = t.happenedAt.toLocal();
       final key = DateTime(dt.year, dt.month, 1);
-      map.update(key, (v) => v + (t.nativeAmount ?? t.amount),
-          ifAbsent: () => t.nativeAmount ?? t.amount);
+      map.update(key, (v) => v + amount, ifAbsent: () => amount);
     }
     final lastInclusive = end.subtract(const Duration(microseconds: 1));
     final firstMonth = DateTime(start.year, start.month, 1);
@@ -415,10 +415,10 @@ class LocalStatisticsRepository implements StatisticsRepository {
     final map = <int, double>{};
     final scope = await _personalScope();
     for (final t in rows) {
-      if (!scope.includes(t)) continue;
+      final amount = scopedExpense(t, scope);
+      if (amount <= 0) continue;
       final y = t.happenedAt.toLocal().year;
-      map.update(y, (v) => v + (t.nativeAmount ?? t.amount),
-          ifAbsent: () => t.nativeAmount ?? t.amount);
+      map.update(y, (v) => v + amount, ifAbsent: () => amount);
     }
     final lastInclusive = end.subtract(const Duration(microseconds: 1));
     final out = <({int year, double total})>[];

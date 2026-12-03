@@ -2,6 +2,7 @@ import '../data/db.dart' show Transaction, Category, Account;
 import '../data/repositories/base_repository.dart';
 import '../data/repositories/budget_repository.dart' show BudgetOverview;
 import '../services/currency/rate_math.dart';
+import '../utils/member_scope.dart';
 import '../utils/month_range.dart';
 import '../utils/net_worth_trend_utils.dart' show trendTodayAnchor;
 
@@ -202,6 +203,16 @@ class WidgetDataService {
     final expenses = List<double>.filled(days, 0);
     final records = List<bool>.filled(days, false);
 
+    // 支出口径与首页一致：只算本人承担，报销中计 0、已报销计净额。
+    int? selfMemberId;
+    for (final member in await repository.getAllMembers()) {
+      if (member.isSelf) {
+        selfMemberId = member.id;
+        break;
+      }
+    }
+    final scope = MemberScope.personal(selfMemberId);
+
     final transactions = await repository.getTransactionsByLedgerInRange(
       ledgerId: ledgerId,
       start: startDay,
@@ -215,7 +226,7 @@ class WidgetDataService {
       if (index < 0 || index >= days) continue;
       records[index] = true;
       if (transaction.type == 'expense') {
-        expenses[index] += transaction.amount;
+        expenses[index] += scopedExpense(transaction, scope);
       }
     }
 

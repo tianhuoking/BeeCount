@@ -168,5 +168,27 @@ void main() {
           ledgerId: 1, month: DateTime(2026, 12));
       expect(monthly.$2, 300);
     });
+
+    test('区间按月/按年聚合同样扣净额', () async {
+      await insertTx(amount: 400, status: 2, reimbursed: 100); // 本人，自担 300
+      await insertTx(amount: 600, status: 1); // 本人垫付中，计 0
+      await insertTx(amount: 700, memberId: spouseId); // 他人承担，计 0
+
+      final byMonth = await stats.totalsByMonthInRange(
+        ledgerId: 1,
+        type: 'expense',
+        start: DateTime(2026, 12, 1),
+        end: DateTime(2027, 1, 1),
+      );
+      expect(byMonth.fold<double>(0, (a, r) => a + r.total), 300);
+
+      final byYear = await stats.totalsByYearInRange(
+        ledgerId: 1,
+        type: 'expense',
+        start: DateTime(2026, 1, 1),
+        end: DateTime(2027, 1, 1),
+      );
+      expect(byYear.fold<double>(0, (a, r) => a + r.total), 300);
+    });
   });
 }
