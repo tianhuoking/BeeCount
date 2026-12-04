@@ -3,10 +3,14 @@ part of '../../analytics_page.dart';
 mixin _AnalyticsActions on ConsumerState<AnalyticsPage> {
   String _scope = 'month', _type = 'expense';
   CustomDateRange? _customRange;
+  /// 承担成员筛选：null = 全部（默认，与改动前完全一致）。
+  int? _memberId;
   Object? _queryKey;
   Future<Map<String, AnalyticsResult>>? _query;
 
   void _selectType(String value) => setState(() => _type = value);
+
+  void _selectMember(int? value) => setState(() => _memberId = value);
 
   DateTime get _latestPeriod =>
       labelForDate(DateTime.now(), ref.read(currentMonthStartDayProvider));

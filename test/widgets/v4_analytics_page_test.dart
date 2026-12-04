@@ -26,12 +26,19 @@ class _Repo extends LocalRepository {
       {required int ledgerId,
       required String type,
       required DateTime start,
-      required DateTime end}) async {
+      required DateTime end,
+      int? memberId,
+      bool includeUnassigned = false}) async {
     countReads++;
     await gate?.future;
     if (fail) throw StateError('synthetic analytics unavailable');
     return super.countByTypeInRange(
-        ledgerId: ledgerId, type: type, start: start, end: end);
+        ledgerId: ledgerId,
+        type: type,
+        start: start,
+        end: end,
+        memberId: memberId,
+        includeUnassigned: includeUnassigned);
   }
 }
 
@@ -242,7 +249,7 @@ void main() {
     await t.tap(find.byType(CloseButton).last);
     await t.pumpAndSettle();
     expect(c.read(selectedMonthProvider), month);
-    await t.tap(find.text('全部'));
+    await t.tap(find.text('全部').first);
     await ready(t, find.byType(BeeAnalyticsSummary));
     expect(
         t

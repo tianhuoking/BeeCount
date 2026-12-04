@@ -25,6 +25,33 @@ class LocalStatisticsRepository implements StatisticsRepository {
   /// 的总额必须一致。成员维度只用于成员统计页里按人拆分的那几行。
   MemberScope get _totalScope => MemberScope.all;
 
+  /// 筛选口径：[memberId] 为 null 时走合计口径（与改动前逐字一致）；
+  /// 指定成员时只算该成员的名下支出。
+  ///
+  /// [includeUnassigned] 需要「未指定承担人的存量交易」并进来，但这只对
+  /// 「本人」成立：这里会回查库内 `is_self` 成员，选中的不是本人时一律
+  /// 不开 NULL 分支，避免调用方误传把别人的未指定支出算到某个成员头上。
+  Future<MemberScope> _scopeFor(int? memberId, bool includeUnassigned) async {
+    if (memberId == null) return _totalScope;
+    if (!includeUnassigned) {
+      return MemberScope.member(memberId, selfMemberId: null);
+    }
+    final selfId = await _selfMemberIdOf();
+    return MemberScope.member(memberId,
+        selfMemberId: memberId == selfId ? memberId : null);
+  }
+
+  Future<int?> _selfMemberIdOf() async {
+    try {
+      final row = await (db.select(db.members)
+            ..where((m) => m.isSelf.equals(true)))
+          .getSingleOrNull();
+      return row?.id;
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Future<List<({int? id, String name, String? icon, double total})>> totalsByCategory({
     required int ledgerId,
@@ -168,6 +195,8 @@ class LocalStatisticsRepository implements StatisticsRepository {
     required String type,
     required DateTime start,
     required DateTime end,
+    int? memberId,
+    bool includeUnassigned = false,
   }) async {
     final q = (db.select(db.transactions)
           ..where((t) =>
@@ -183,7 +212,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
     final rows = await q.get();
     final shared = await _loadSharedCategoriesForLedger(ledgerId);
     final map = <int?, double>{};
-    final scope = _totalScope;
+    final scope = await _scopeFor(memberId, includeUnassigned);
     final categoryInfo = <int?, ({String name, String? icon, int? parentId, int level})>{};
 
     for (final r in rows) {
@@ -254,6 +283,8 @@ class LocalStatisticsRepository implements StatisticsRepository {
     required String type,
     required DateTime start,
     required DateTime end,
+    int? memberId,
+    bool includeUnassigned = false,
   }) async {
     final rows = await (db.select(db.transactions)
           ..where((t) =>
@@ -263,7 +294,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
               t.happenedAt.isBiggerOrEqualValue(start) & t.happenedAt.isSmallerThanValue(end)))
         .get();
     final map = <DateTime, double>{};
-    final scope = _totalScope;
+    final scope = await _scopeFor(memberId, includeUnassigned);
     for (final t in rows) {
       final dt = t.happenedAt.toLocal();
       final day = DateTime(dt.year, dt.month, dt.day);
@@ -286,6 +317,8 @@ class LocalStatisticsRepository implements StatisticsRepository {
     required int ledgerId,
     required String type,
     required int year,
+    int? memberId,
+    bool includeUnassigned = false,
   }) async {
     final sd = await _monthStartDayOf(ledgerId);
     final yr = yearRangeFor(year, sd);
@@ -298,7 +331,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
               t.happenedAt.isSmallerThanValue(yr.end)))
         .get();
     final map = <int, double>{};
-    final scope = _totalScope;
+    final scope = await _scopeFor(memberId, includeUnassigned);
     for (final t in rows) {
       // 年范围 [当年1月周期起点, 次年1月周期起点) 内的标签必属 year,直接取 month
       final label = labelForDate(t.happenedAt.toLocal(), sd);
@@ -317,6 +350,8 @@ class LocalStatisticsRepository implements StatisticsRepository {
   Future<List<({int year, double total})>> totalsByYearSeries({
     required int ledgerId,
     required String type,
+    int? memberId,
+    bool includeUnassigned = false,
   }) async {
     final rows = await (db.select(db.transactions)
           ..where((t) =>
@@ -327,7 +362,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
     if (rows.isEmpty) return const [];
     final sd = await _monthStartDayOf(ledgerId);
     final map = <int, double>{};
-    final scope = _totalScope;
+    final scope = await _scopeFor(memberId, includeUnassigned);
     int minYear = 9999, maxYear = 0;
     for (final t in rows) {
       final y = labelForDate(t.happenedAt.toLocal(), sd).year;
@@ -350,6 +385,8 @@ class LocalStatisticsRepository implements StatisticsRepository {
     required String type,
     required DateTime start,
     required DateTime end,
+    int? memberId,
+    bool includeUnassigned = false,
   }) async {
     if (!start.isBefore(end)) return const [];
     final rows = await (db.select(db.transactions)
@@ -361,7 +398,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
               t.happenedAt.isSmallerThanValue(end)))
         .get();
     final map = <DateTime, double>{};
-    final scope = _totalScope;
+    final scope = await _scopeFor(memberId, includeUnassigned);
     for (final t in rows) {
       final amount = scopedExpense(t, scope);
       if (amount <= 0) continue;
@@ -387,6 +424,8 @@ class LocalStatisticsRepository implements StatisticsRepository {
     required String type,
     required DateTime start,
     required DateTime end,
+    int? memberId,
+    bool includeUnassigned = false,
   }) async {
     if (!start.isBefore(end)) return const [];
     final rows = await (db.select(db.transactions)
@@ -398,7 +437,7 @@ class LocalStatisticsRepository implements StatisticsRepository {
               t.happenedAt.isSmallerThanValue(end)))
         .get();
     final map = <int, double>{};
-    final scope = _totalScope;
+    final scope = await _scopeFor(memberId, includeUnassigned);
     for (final t in rows) {
       final amount = scopedExpense(t, scope);
       if (amount <= 0) continue;

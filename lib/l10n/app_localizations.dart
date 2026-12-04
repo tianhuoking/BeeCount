@@ -14986,6 +14986,42 @@ abstract class AppLocalizations {
   /// **'Add an entry with a member and the breakdown shows up here'**
   String get memberBillEmptyHint;
 
+  /// Label of the member filter row on the insights page
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get memberFilterLabel;
+
+  /// No description provided for @memberFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get memberFilterAll;
+
+  /// No description provided for @memberFilterTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{member}\'s expense'**
+  String memberFilterTotal(Object member);
+
+  /// No description provided for @memberFilterEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No expense for {member}'**
+  String memberFilterEmptyTitle(Object member);
+
+  /// No description provided for @memberFilterEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another period, or switch back to All'**
+  String get memberFilterEmptyHint;
+
+  /// No description provided for @memberFilterShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get memberFilterShowAll;
+
   /// No description provided for @memberTitle.
   ///
   /// In en, this message translates to:

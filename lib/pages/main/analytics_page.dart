@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../../providers/member_providers.dart';
 import '../shared/pickers/wheel_date_picker.dart';
 import '../../services/export/share_poster_service.dart';
 import '../../utils/month_range.dart';
@@ -33,6 +34,14 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
         month = ref.watch(selectedMonthProvider),
         sd = ref.watch(currentMonthStartDayProvider),
         tick = ref.watch(statsRefreshProvider);
+    // 承担方只对支出生效：收入 / 结余视角一律按全量查，避免把筛选带进去。
+    final memberKey = _type == 'expense' ? _memberId : null;
+    final selfId = ref.watch(selfMemberIdProvider);
+    final members = ref.watch(activeMembersProvider);
+    final memberChips = [
+      for (final m in members)
+        (id: m.id, name: m.name, color: m.color, isSelf: m.isSelf),
+    ];
     final activeCustomRange = _scope == 'custom' ? _customRange : null;
     final key = (
       repo,
@@ -42,6 +51,7 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
       activeCustomRange,
       sd,
       tick,
+      memberKey,
       DateUtils.dateOnly(DateTime.now())
     );
     if (_queryKey != key) {
@@ -51,7 +61,9 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
           scope: _scope,
           selMonth: month,
           startDay: sd,
-          customRange: activeCustomRange);
+          customRange: activeCustomRange,
+          memberId: memberKey,
+          includeUnassigned: memberKey != null && memberKey == selfId);
     }
     return V4PageScaffold(
         body: Column(children: [
@@ -151,6 +163,9 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage>
                     scope: _scope,
                     type: _type,
                     month: month,
+                    memberChips: memberChips,
+                    selectedMemberId: memberKey,
+                    onMemberChanged: _selectMember,
                     onTypeChanged: _selectType,
                     onAnnual: () => Navigator.push(
                         context,

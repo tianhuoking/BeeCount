@@ -80,6 +80,8 @@ Future<Map<String, AnalyticsResult>> loadAnalyticsViews(dynamic repo,
     required DateTime selMonth,
     required int startDay,
     CustomDateRange? customRange,
+    int? memberId,
+    bool includeUnassigned = false,
     DateTime? clock}) async {
   const types = ['expense', 'income', 'balance'];
   final results = await Future.wait(types.map((type) => loadAnalyticsData(repo,
@@ -89,6 +91,8 @@ Future<Map<String, AnalyticsResult>> loadAnalyticsViews(dynamic repo,
       selMonth: selMonth,
       startDay: startDay,
       customRange: customRange,
+      memberId: memberId,
+      includeUnassigned: includeUnassigned,
       clock: clock)));
   return Map.unmodifiable({
     for (var i = 0; i < types.length; i++) types[i]: results[i],
@@ -102,7 +106,12 @@ Future<AnalyticsResult> loadAnalyticsData(dynamic repo,
     required DateTime selMonth,
     required int startDay,
     CustomDateRange? customRange,
+    int? memberId,
+    bool includeUnassigned = false,
     DateTime? clock}) async {
+  // 承担方只作用于支出：收入 / 结余视角不受成员筛选影响。
+  final mid = type == 'expense' ? memberId : null;
+  final incUn = type == 'expense' && includeUnassigned;
   // 时间范围
   late DateTime start;
   late DateTime end;
@@ -144,23 +153,51 @@ Future<AnalyticsResult> loadAnalyticsData(dynamic repo,
   Future<dynamic> seriesFor(String flow) {
     if (scope == 'month') {
       return repo.totalsByDay(
-          ledgerId: ledgerId, type: flow, start: start, end: end);
+          ledgerId: ledgerId,
+          type: flow,
+          start: start,
+          end: end,
+          memberId: mid,
+          includeUnassigned: incUn);
     }
     if (scope == 'year') {
       return repo.totalsByMonth(
-          ledgerId: ledgerId, type: flow, year: selMonth.year);
+          ledgerId: ledgerId,
+          type: flow,
+          year: selMonth.year,
+          memberId: mid,
+          includeUnassigned: incUn);
     }
     if (scope == 'custom') {
       return switch (customBucket) {
         'day' => repo.totalsByDay(
-            ledgerId: ledgerId, type: flow, start: start, end: end),
+            ledgerId: ledgerId,
+            type: flow,
+            start: start,
+            end: end,
+            memberId: mid,
+            includeUnassigned: incUn),
         'month' => repo.totalsByMonthInRange(
-            ledgerId: ledgerId, type: flow, start: start, end: end),
+            ledgerId: ledgerId,
+            type: flow,
+            start: start,
+            end: end,
+            memberId: mid,
+            includeUnassigned: incUn),
         _ => repo.totalsByYearInRange(
-            ledgerId: ledgerId, type: flow, start: start, end: end),
+            ledgerId: ledgerId,
+            type: flow,
+            start: start,
+            end: end,
+            memberId: mid,
+            includeUnassigned: incUn),
       };
     }
-    return repo.totalsByYearSeries(ledgerId: ledgerId, type: flow);
+    return repo.totalsByYearSeries(
+        ledgerId: ledgerId,
+        type: flow,
+        memberId: mid,
+        includeUnassigned: incUn);
   }
 
   // 按视角获取序列
@@ -181,7 +218,8 @@ Future<AnalyticsResult> loadAnalyticsData(dynamic repo,
   final list = type == 'balance'
       ? await _loadBalanceData(repo, ledgerId, start, end, seriesFuture,
           incomeSeriesFuture!, expenseSeriesFuture!)
-      : await _loadCategoryData(repo, ledgerId, type, start, end, seriesFuture);
+      : await _loadCategoryData(repo, ledgerId, type, start, end, seriesFuture,
+          memberId: mid, includeUnassigned: incUn);
   dynamic seriesRaw;
   final catData = list[0] as List<AnalyticsCategory>;
   final int txCount;
@@ -317,14 +355,26 @@ Future<List<dynamic>> _loadCategoryData(
   String type,
   DateTime start,
   DateTime end,
-  Future<dynamic> seriesFuture,
-) async {
+  Future<dynamic> seriesFuture, {
+  int? memberId,
+  bool includeUnassigned = false,
+}) async {
   final results = await Future.wait<dynamic>([
     repo.totalsByCategoryWithHierarchy(
-        ledgerId: ledgerId, type: type, start: start, end: end),
+        ledgerId: ledgerId,
+        type: type,
+        start: start,
+        end: end,
+        memberId: memberId,
+        includeUnassigned: includeUnassigned),
     seriesFuture,
     repo.countByTypeInRange(
-        ledgerId: ledgerId, type: type, start: start, end: end),
+        ledgerId: ledgerId,
+        type: type,
+        start: start,
+        end: end,
+        memberId: memberId,
+        includeUnassigned: includeUnassigned),
     repo.getSharedSyntheticCategoriesForLedger(ledgerId),
   ]);
 

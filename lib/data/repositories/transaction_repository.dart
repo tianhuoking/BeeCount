@@ -295,11 +295,18 @@ abstract class TransactionRepository {
   Future<void> deleteTransaction(int id);
 
   /// 获取指定类型和时间范围内的交易数量
+  ///
+  /// [memberId] 为 null 时不过滤；指定时只数该成员名下**折算后金额大于 0**
+  /// 的笔（报销中、全额已报销的贡献 0 元，不计入），与成员账单页的笔数
+  /// 口径一致。[includeUnassigned] 为 true 时把 `member_id` 为 NULL 的存量
+  /// 交易一并计入——只有「本人」需要开。
   Future<int> countByTypeInRange({
     required int ledgerId,
     required String type,
     required DateTime start,
     required DateTime end,
+    int? memberId,
+    bool includeUnassigned = false,
   });
 
   /// 获取账本的所有交易记录

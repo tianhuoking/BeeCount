@@ -23,6 +23,9 @@ class AnalyticsContent extends ConsumerWidget {
       required this.onShare,
       required this.onMemberBill,
       required this.onRecalculate,
+      this.memberChips = const [],
+      this.selectedMemberId,
+      this.onMemberChanged,
       this.onPeriod,
       this.onPrevious,
       this.onNext});
@@ -32,6 +35,11 @@ class AnalyticsContent extends ConsumerWidget {
   final ValueChanged<String> onTypeChanged;
   final ValueChanged<int> onRecalculate;
   final VoidCallback onAnnual, onShare, onMemberBill;
+
+  /// 承担成员筛选行。空列表时整行不渲染（例如账本还没有成员）。
+  final List<({int id, String name, int? color, bool isSelf})> memberChips;
+  final int? selectedMemberId;
+  final ValueChanged<int?>? onMemberChanged;
   final VoidCallback? onPeriod, onPrevious, onNext;
 
   @override
@@ -53,6 +61,16 @@ class AnalyticsContent extends ConsumerWidget {
             : scope == 'custom'
                 ? formatCustomRangeLabel(data.start, customEndInclusive)
                 : DateFormat.yMMM(l.localeName).format(month);
+    // 选中某个承担成员时，整页（总额/笔数/日均/趋势/排行）都只算这个人。
+    ({int id, String name, int? color, bool isSelf})? selectedMember;
+    for (final m in memberChips) {
+      if (m.id == selectedMemberId) {
+        selectedMember = m;
+        break;
+      }
+    }
+    final memberName = selectedMember?.name;
+    final periodText = memberName == null ? period : '$period · $memberName';
     final label = type == 'expense'
         ? l.homeExpense
         : type == 'income'
@@ -158,8 +176,16 @@ class AnalyticsContent extends ConsumerWidget {
                       textStyle: const TextStyle(fontSize: 11)),
                   child: Text(l.v4AnalyticsRecalculate))
             ])),
+      // 始终占同一个位置、同一个 widget 类型，避免支出/收入切换时重建下方卡片。
+      _MemberFilterRow(
+          chips: memberChips,
+          visible: type == 'expense',
+          selectedId: selectedMemberId,
+          onChanged: onMemberChanged,
+          label: l.memberFilterLabel,
+          allLabel: l.memberFilterAll),
       BeeAnalyticsSummary(
-          period: period,
+          period: periodText,
           viewLabel: label,
           onPeriod: onPeriod,
           views: [
@@ -169,10 +195,12 @@ class AnalyticsContent extends ConsumerWidget {
           ],
           selectedView: type,
           onViewChanged: onTypeChanged,
-          totalLabel: l
-              .analyticsTotal(label)
-              .trim()
-              .replaceAll(RegExp(r'[:：]\s*$'), ''),
+          totalLabel: memberName != null
+              ? l.memberFilterTotal(memberName)
+              : l
+                  .analyticsTotal(label)
+                  .trim()
+                  .replaceAll(RegExp(r'[:：]\s*$'), ''),
           ledgerLabel: scope == 'custom' && data.elapsedDays > 0
               ? [
                   if (ledger?.name.isNotEmpty ?? false) ledger!.name,
@@ -191,19 +219,27 @@ class AnalyticsContent extends ConsumerWidget {
       if (data.empty)
         BeeSurface(
             child: BeeEmptyState(
-                title: l.commonEmpty,
-                message: l.v4InsightsNoData,
-                action: BeeButton(
-                    label: l.analyticsSwitchTo(type == 'expense'
-                        ? l.homeIncome
-                        : type == 'income'
-                            ? l.homeBalance
-                            : l.homeExpense),
-                    onPressed: () => onTypeChanged(type == 'expense'
-                        ? 'income'
-                        : type == 'income'
-                            ? 'balance'
-                            : 'expense'))))
+                title: memberName == null
+                    ? l.commonEmpty
+                    : l.memberFilterEmptyTitle(memberName),
+                message: memberName == null
+                    ? l.v4InsightsNoData
+                    : l.memberFilterEmptyHint,
+                action: memberName != null
+                    ? BeeButton(
+                        label: l.memberFilterShowAll,
+                        onPressed: () => onMemberChanged?.call(null))
+                    : BeeButton(
+                        label: l.analyticsSwitchTo(type == 'expense'
+                            ? l.homeIncome
+                            : type == 'income'
+                                ? l.homeBalance
+                                : l.homeExpense),
+                        onPressed: () => onTypeChanged(type == 'expense'
+                            ? 'income'
+                            : type == 'income'
+                                ? 'balance'
+                                : 'expense'))))
       else ...[
         AnalyticsTrend(
             key: ValueKey((scope, month, type, data)),
@@ -327,5 +363,87 @@ class AnalyticsContent extends ConsumerWidget {
                     children[i]
                   ]
                 ])));
+  }
+}
+
+/// 洞察页顶部的「承担成员」筛选行：只在支出视角出现，横向滚动。
+///
+/// 选中「全部」时 selectedId 为 null，查询行为与改动前完全一致。
+class _MemberFilterRow extends StatelessWidget {
+  const _MemberFilterRow(
+      {required this.chips,
+      required this.selectedId,
+      required this.onChanged,
+      required this.label,
+      required this.allLabel,
+      this.visible = true});
+
+  final List<({int id, String name, int? color, bool isSelf})> chips;
+  final int? selectedId;
+  final ValueChanged<int?>? onChanged;
+  final String label, allLabel;
+
+  /// 支出视角才显示；收入 / 结余下退化为零尺寸占位，保持树结构稳定。
+  final bool visible;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!visible || chips.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final soft = BeeCardTheme.of(context).soft;
+    final primary = theme.colorScheme.primary;
+
+    Widget item(String text,
+        {int? dot, required bool on, VoidCallback? onTap}) {
+      final dotColor = dot == null ? theme.hintColor : Color(dot);
+      return InkWell(
+        borderRadius: BorderRadius.circular(15),
+        onTap: onTap,
+        child: Container(
+          height: 30,
+          padding: EdgeInsets.symmetric(horizontal: dot == null ? 12 : 11),
+          decoration: BoxDecoration(
+              color: on ? primary.withValues(alpha: .20) : soft,
+              borderRadius: BorderRadius.circular(15)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (dot != null) ...[
+              Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                      color: on ? primary : dotColor, shape: BoxShape.circle)),
+              const SizedBox(width: 5),
+            ],
+            Text(text,
+                style: TextStyle(
+                    fontSize: 12,
+                    color: on ? primary : theme.hintColor,
+                    fontWeight: on ? FontWeight.w600 : FontWeight.w400)),
+          ]),
+        ),
+      );
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(
+          padding: const EdgeInsets.only(left: 6, bottom: 6),
+          child: Text(label,
+              style: TextStyle(fontSize: 10, color: theme.hintColor))),
+      SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Row(children: [
+            item(allLabel,
+                on: selectedId == null,
+                onTap: onChanged == null ? null : () => onChanged!(null)),
+            for (final m in chips) ...[
+              const SizedBox(width: 7),
+              item(m.name,
+                  dot: m.color ?? theme.hintColor.value,
+                  on: selectedId == m.id,
+                  onTap: onChanged == null ? null : () => onChanged!(m.id)),
+            ],
+          ])),
+    ]);
   }
 }

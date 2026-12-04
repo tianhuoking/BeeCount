@@ -11,6 +11,14 @@ abstract class StatisticsRepository {
     required DateTime end,
   });
 
+  /// 以下按分类 / 按天 / 按月 / 按年的统计都支持按承担成员过滤：
+  ///
+  /// [memberId] 为 null（默认）时不过滤，与改动前行为完全一致。
+  /// [includeUnassigned] 为 true 时把 `member_id` 为 NULL 的存量交易一并
+  /// 计入——「本人」这一项需要它，其他成员不能开。
+  ///
+  /// 只影响支出；收入与转账不受成员维度约束。
+
   /// 按分类统计（支持二级分类展开）
   Future<List<({int? id, String name, String? icon, int? parentId, int level, double total})>>
       totalsByCategoryWithHierarchy({
@@ -18,6 +26,8 @@ abstract class StatisticsRepository {
     required String type,
     required DateTime start,
     required DateTime end,
+    int? memberId,
+    bool includeUnassigned = false,
   });
 
   /// 按天统计（指定时间范围和类型）
@@ -26,6 +36,8 @@ abstract class StatisticsRepository {
     required String type,
     required DateTime start,
     required DateTime end,
+    int? memberId,
+    bool includeUnassigned = false,
   });
 
   /// 按月统计（指定年份和类型）
@@ -38,12 +50,16 @@ abstract class StatisticsRepository {
     required int ledgerId,
     required String type,
     required int year,
+    int? memberId,
+    bool includeUnassigned = false,
   });
 
   /// 按年统计（所有年份，指定类型）
   Future<List<({int year, double total})>> totalsByYearSeries({
     required int ledgerId,
     required String type,
+    int? memberId,
+    bool includeUnassigned = false,
   });
 
   /// 按自然月统计（指定任意半开时间范围 [start, end) 和类型）
@@ -52,6 +68,8 @@ abstract class StatisticsRepository {
     required String type,
     required DateTime start,
     required DateTime end,
+    int? memberId,
+    bool includeUnassigned = false,
   });
 
   /// 按自然年统计（指定任意半开时间范围 [start, end) 和类型）
@@ -60,6 +78,8 @@ abstract class StatisticsRepository {
     required String type,
     required DateTime start,
     required DateTime end,
+    int? memberId,
+    bool includeUnassigned = false,
   });
 
   /// 获取指定时间范围的收支总额

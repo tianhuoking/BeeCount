@@ -1008,14 +1008,32 @@ class LocalTransactionRepository implements TransactionRepository {
     required String type,
     required DateTime start,
     required DateTime end,
+    int? memberId,
+    bool includeUnassigned = false,
   }) async {
+    // 指定成员时笔数改为「折算后金额 > 0」口径：报销中 / 全额已报销的
+    // 交易贡献 0 元，与成员账单页同名成员的笔数保持一致。
+    final memberCond = memberId == null
+        ? ''
+        : includeUnassigned
+            ? ' AND (member_id = ?5 OR member_id IS NULL)'
+            : ' AND member_id = ?5';
+    final netCond = memberId == null
+        ? ''
+        : '''
+        AND (CASE reimbursement_status
+          WHEN 1 THEN 0
+          WHEN 2 THEN MAX(0, COALESCE(native_amount, amount) - reimbursed_amount)
+          ELSE COALESCE(native_amount, amount)
+        END) > 0''';
     final row = await db.customSelect(
-      'SELECT COUNT(*) AS c FROM transactions WHERE ledger_id = ?1 AND type = ?2 AND happened_at >= ?3 AND happened_at < ?4',
+      'SELECT COUNT(*) AS c FROM transactions WHERE ledger_id = ?1 AND type = ?2 AND happened_at >= ?3 AND happened_at < ?4$memberCond$netCond',
       variables: [
         d.Variable<int>(ledgerId),
         d.Variable<String>(type),
         d.Variable<DateTime>(start),
         d.Variable<DateTime>(end),
+        if (memberId != null) d.Variable<int>(memberId),
       ],
       readsFrom: {db.transactions},
     ).getSingle();

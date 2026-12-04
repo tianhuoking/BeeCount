@@ -7934,6 +7934,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get memberBillEmptyHint => '记一笔带承担人的支出后，这里会按成员列出金额';
 
   @override
+  String get memberFilterLabel => '承担成员';
+
+  @override
+  String get memberFilterAll => '全部';
+
+  @override
+  String memberFilterTotal(Object member) {
+    return '$member的支出';
+  }
+
+  @override
+  String memberFilterEmptyTitle(Object member) {
+    return '$member在这段时间没有支出';
+  }
+
+  @override
+  String get memberFilterEmptyHint => '换个时间范围，或切回「全部」查看整体';
+
+  @override
+  String get memberFilterShowAll => '切回全部';
+
+  @override
   String get memberTitle => '承担人';
 
   @override
@@ -18907,6 +18929,28 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get memberBillEmptyHint => '記一筆帶承擔人的支出後，這裡會按成員列出金額';
+
+  @override
+  String get memberFilterLabel => '承擔成員';
+
+  @override
+  String get memberFilterAll => '全部';
+
+  @override
+  String memberFilterTotal(Object member) {
+    return '$member的支出';
+  }
+
+  @override
+  String memberFilterEmptyTitle(Object member) {
+    return '$member在這段時間沒有支出';
+  }
+
+  @override
+  String get memberFilterEmptyHint => '換個時間範圍，或切回「全部」查看整體';
+
+  @override
+  String get memberFilterShowAll => '切回全部';
 
   @override
   String get memberTitle => '承擔人';

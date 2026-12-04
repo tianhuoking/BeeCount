@@ -1045,12 +1045,16 @@ class LocalRepository extends BaseRepository {
     required String type,
     required DateTime start,
     required DateTime end,
+    int? memberId,
+    bool includeUnassigned = false,
   }) =>
       _transactionRepo.countByTypeInRange(
         ledgerId: ledgerId,
         type: type,
         start: start,
         end: end,
+        memberId: memberId,
+        includeUnassigned: includeUnassigned,
       );
 
   @override
@@ -2392,12 +2396,16 @@ class LocalRepository extends BaseRepository {
     required String type,
     required DateTime start,
     required DateTime end,
+    int? memberId,
+    bool includeUnassigned = false,
   }) =>
       _statisticsRepo.totalsByCategoryWithHierarchy(
         ledgerId: ledgerId,
         type: type,
         start: start,
         end: end,
+        memberId: memberId,
+        includeUnassigned: includeUnassigned,
       );
 
   @override
@@ -2406,12 +2414,16 @@ class LocalRepository extends BaseRepository {
     required String type,
     required DateTime start,
     required DateTime end,
+    int? memberId,
+    bool includeUnassigned = false,
   }) =>
       _statisticsRepo.totalsByDay(
         ledgerId: ledgerId,
         type: type,
         start: start,
         end: end,
+        memberId: memberId,
+        includeUnassigned: includeUnassigned,
       );
 
   @override
@@ -2419,21 +2431,29 @@ class LocalRepository extends BaseRepository {
     required int ledgerId,
     required String type,
     required int year,
+    int? memberId,
+    bool includeUnassigned = false,
   }) =>
       _statisticsRepo.totalsByMonth(
         ledgerId: ledgerId,
         type: type,
         year: year,
+        memberId: memberId,
+        includeUnassigned: includeUnassigned,
       );
 
   @override
   Future<List<({int year, double total})>> totalsByYearSeries({
     required int ledgerId,
     required String type,
+    int? memberId,
+    bool includeUnassigned = false,
   }) =>
       _statisticsRepo.totalsByYearSeries(
         ledgerId: ledgerId,
         type: type,
+        memberId: memberId,
+        includeUnassigned: includeUnassigned,
       );
 
   @override
@@ -2442,12 +2462,16 @@ class LocalRepository extends BaseRepository {
     required String type,
     required DateTime start,
     required DateTime end,
+    int? memberId,
+    bool includeUnassigned = false,
   }) =>
       _statisticsRepo.totalsByMonthInRange(
         ledgerId: ledgerId,
         type: type,
         start: start,
         end: end,
+        memberId: memberId,
+        includeUnassigned: includeUnassigned,
       );
 
   @override
@@ -2456,12 +2480,16 @@ class LocalRepository extends BaseRepository {
     required String type,
     required DateTime start,
     required DateTime end,
+    int? memberId,
+    bool includeUnassigned = false,
   }) =>
       _statisticsRepo.totalsByYearInRange(
         ledgerId: ledgerId,
         type: type,
         start: start,
         end: end,
+        memberId: memberId,
+        includeUnassigned: includeUnassigned,
       );
 
   @override

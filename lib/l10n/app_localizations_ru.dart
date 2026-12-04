@@ -8276,6 +8276,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get memberBillEmptyHint => 'Add an entry with a member and the breakdown shows up here';
 
   @override
+  String get memberFilterLabel => 'Member';
+
+  @override
+  String get memberFilterAll => 'All';
+
+  @override
+  String memberFilterTotal(Object member) {
+    return '$member\'s expense';
+  }
+
+  @override
+  String memberFilterEmptyTitle(Object member) {
+    return 'No expense for $member';
+  }
+
+  @override
+  String get memberFilterEmptyHint => 'Try another period, or switch back to All';
+
+  @override
+  String get memberFilterShowAll => 'Show all';
+
+  @override
   String get memberTitle => 'Paid by';
 
   @override
